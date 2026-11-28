@@ -1,0 +1,4145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>TrustMaint 12" Tablet — Hospital Maintenance System</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Fixed 12" Landscape Tablet Viewport */
+    #app {
+      position: relative;
+      width: 1280px;
+      height: 800px;
+      background: #f1f5f9;
+      border: 3px solid #0f172a;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 6 Core Screens */
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      background: #f1f5f9;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* 3 Independent Overlays (Siblings inside #app) */
+    .overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.72);
+      justify-content: center;
+      align-items: center;
+      padding: 32px;
+    }
+
+    .overlay.visible {
+      display: flex;
+    }
+
+    /* Undo toast overlay is non-blocking so underlying Job List remains live and clickable */
+    .overlay.toast-overlay {
+      background: transparent;
+      pointer-events: none;
+      align-items: flex-end;
+      padding: 24px 32px 32px 32px;
+    }
+
+    .overlay.toast-overlay .undo-toast-card {
+      pointer-events: auto;
+    }
+
+    /* Persistent Post-Login Header (1.1.1 C1) */
+    .app-header {
+      height: 78px;
+      min-height: 78px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid #0284c7;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-badge {
+      background: #0284c7;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      padding: 8px 12px;
+      border-radius: 8px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .user-pill-group {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .user-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: #1e293b;
+      border: 1.5px solid #334155;
+      padding: 8px 16px;
+      border-radius: 10px;
+    }
+
+    .user-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #0284c7;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .user-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+
+    .user-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .user-role {
+      font-size: 13px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    /* Gloved Touch Controls — All targets >= 60px (Fitts's Law) */
+    .btn {
+      min-height: 60px;
+      padding: 0 24px;
+      font-size: 17px;
+      font-weight: 700;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: background 0.12s ease, transform 0.06s ease, border-color 0.12s ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.99);
+    }
+
+    .btn:disabled {
+      background: #cbd5e1;
+      color: #64748b;
+      border-color: #94a3b8;
+      opacity: 0.78;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: #0f4761;
+      color: #ffffff;
+      border-color: #0f4761;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #155e7f;
+    }
+
+    .btn-success {
+      background: #15803d;
+      color: #ffffff;
+      border-color: #166534;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #166534;
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: #94a3b8;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    .btn-warning {
+      background: #b45309;
+      color: #ffffff;
+      border-color: #92400e;
+    }
+
+    .btn-warning:hover:not(:disabled) {
+      background: #92400e;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #991b1b;
+      border-color: #dc2626;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #fecaca;
+    }
+
+    .btn-header-switch {
+      min-height: 60px;
+      padding: 0 20px;
+      background: #334155;
+      color: #f8fafc;
+      border: 1.5px solid #64748b;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 10px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .btn-header-switch:hover {
+      background: #475569;
+    }
+
+    /* =========================================================
+       SCREEN 1: LOGIN (ACTIVE SESSION WARNING)
+       ========================================================= */
+    .session-warning-bar {
+      min-height: 82px;
+      background: #fef3c7;
+      border-bottom: 3px solid #d97706;
+      padding: 10px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .session-warning-bar.cleared {
+      background: #e0f2fe;
+      border-bottom-color: #0284c7;
+    }
+
+    .session-warning-text {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #78350f;
+    }
+
+    .session-warning-bar.cleared .session-warning-text {
+      color: #0c4a6e;
+    }
+
+    .warning-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: #d97706;
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .session-warning-bar.cleared .warning-icon-box {
+      background: #0284c7;
+    }
+
+    .login-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 32px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 640px;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 34px 42px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .login-card-header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .login-kicker {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #0f4761;
+      background: #e0f2fe;
+      padding: 5px 12px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+
+    .login-card-header h1 {
+      font-size: 28px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .login-card-header p {
+      font-size: 16px;
+      color: #475569;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 16px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 8px;
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .form-input {
+      width: 100%;
+      height: 70px;
+      padding: 0 18px;
+      font-size: 19px;
+      font-weight: 600;
+      color: #0f172a;
+      background: #f8fafc;
+      border: 2.5px solid #94a3b8;
+      border-radius: 10px;
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: #0f4761;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(15, 71, 97, 0.16);
+    }
+
+    .form-input.has-toggle {
+      padding-right: 164px;
+    }
+
+    .btn-toggle-pw {
+      position: absolute;
+      right: 5px;
+      height: 60px;
+      min-width: 144px;
+      padding: 0 16px;
+      background: #e2e8f0;
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #0f172a;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .btn-toggle-pw:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-toggle-pw.revealed {
+      background: #fef3c7;
+      border-color: #d97706;
+      color: #92400e;
+    }
+
+    .login-error-msg {
+      display: none;
+      background: #fee2e2;
+      border: 2px solid #dc2626;
+      color: #991b1b;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+
+    .login-error-msg.visible {
+      display: block;
+    }
+
+    .btn-login-submit {
+      width: 100%;
+      height: 68px;
+      font-size: 20px;
+      letter-spacing: 0.02em;
+      margin-top: 6px;
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* =========================================================
+       SCREEN 2: ASSIGNED JOB LIST
+       ========================================================= */
+    .login-toast-banner {
+      background: #dcfce7;
+      border-bottom: 2.5px solid #16a34a;
+      padding: 8px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #14532d;
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .login-toast-banner.hidden {
+      display: none;
+    }
+
+    .login-toast-banner.undo-restored {
+      background: #fef3c7;
+      border-bottom-color: #d97706;
+      color: #78350f;
+    }
+
+    .toast-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toast-check {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #16a34a;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+    }
+
+    .login-toast-banner.undo-restored .toast-check {
+      background: #d97706;
+    }
+
+    .toast-right-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-toast-close {
+      min-width: 60px;
+      height: 60px;
+      background: #ffffff;
+      border: 2px solid #16a34a;
+      border-radius: 10px;
+      color: #14532d;
+      font-size: 22px;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .login-toast-banner.undo-restored .btn-toast-close {
+      border-color: #d97706;
+      color: #78350f;
+    }
+
+    .btn-toast-close:hover {
+      background: #bbf7d0;
+    }
+
+    .joblist-toolbar {
+      padding: 14px 28px;
+      background: #f8fafc;
+      border-bottom: 2px solid #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .toolbar-heading h2 {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .toolbar-heading p {
+      font-size: 14px;
+      color: #475569;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 14px;
+    }
+
+    .filter-chip {
+      min-height: 60px;
+      min-width: 148px;
+      padding: 0 22px;
+      border-radius: 10px;
+      border: 2px solid #94a3b8;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .filter-chip:hover {
+      background: #e2e8f0;
+    }
+
+    .filter-chip.active {
+      background: #0f4761;
+      border-color: #0f4761;
+      color: #ffffff;
+    }
+
+    .joblist-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 28px 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Unified Full-Card Tap Target — Zero nested interactive icons (2.3 A6) */
+    .job-card {
+      width: 100%;
+      min-height: 112px;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-left-width: 10px;
+      border-radius: 12px;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      text-align: left;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+      transition: transform 0.08s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+
+    .job-card:hover {
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+      border-color: #64748b;
+    }
+
+    .job-card:active {
+      transform: scale(0.995);
+    }
+
+    .job-card.priority-urgent {
+      border-left-color: #dc2626;
+      background: #fffafa;
+    }
+
+    .job-card.priority-routine {
+      border-left-color: #2563eb;
+      background: #ffffff;
+    }
+
+    .job-card-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .job-card-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    /* Redundant Priority Coding: Colour + Icon + Text (2.2.1 C1) */
+    .priority-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .priority-badge.urgent {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1.5px solid #dc2626;
+    }
+
+    .priority-badge.routine {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1.5px solid #2563eb;
+    }
+
+    .job-id-tag {
+      font-size: 16px;
+      font-weight: 800;
+      color: #334155;
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+    }
+
+    .job-fault-title {
+      font-size: 19px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .job-card-bottom {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 16px;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 700;
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1.5px solid #94a3b8;
+    }
+
+    .status-pill.in-progress {
+      background: #fef3c7;
+      color: #92400e;
+      border-color: #d97706;
+    }
+
+    .status-pill.completed {
+      background: #dcfce7;
+      color: #14532d;
+      border-color: #16a34a;
+    }
+
+    .job-card-chevron {
+      font-size: 32px;
+      font-weight: 700;
+      color: #475569;
+      padding-left: 12px;
+      user-select: none;
+    }
+
+    /* =========================================================
+       SCREEN 3: JOB DETAILS (MAP COLLAPSED + SAFETY GATE)
+       ========================================================= */
+    .location-breadcrumb-bar {
+      height: 54px;
+      min-height: 54px;
+      background: #e0f2fe;
+      border-bottom: 2.5px solid #0284c7;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .breadcrumb-segments {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #0c4a6e;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .breadcrumb-sep {
+      color: #0284c7;
+      font-weight: 900;
+    }
+
+    .location-zone-tag {
+      background: #0c4a6e;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 6px;
+    }
+
+    .details-tab-bar {
+      background: #f8fafc;
+      border-bottom: 2px solid #cbd5e1;
+      padding: 8px 28px 0 28px;
+      display: flex;
+      gap: 14px;
+    }
+
+    .details-tab {
+      min-height: 60px;
+      padding: 0 28px;
+      font-size: 17px;
+      font-weight: 800;
+      border: 2px solid #cbd5e1;
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      background: #e2e8f0;
+      color: #334155;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .details-tab:hover {
+      background: #cbd5e1;
+    }
+
+    .details-tab.active {
+      background: #ffffff;
+      color: #0f172a;
+      border-color: #94a3b8;
+      box-shadow: 0 3px 0 #ffffff;
+    }
+
+    .details-body {
+      flex: 1;
+      padding: 18px 28px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      background: #ffffff;
+    }
+
+    .details-tab-panel {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .details-tab-panel.active {
+      display: flex;
+    }
+
+    .details-top-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      flex: 1;
+    }
+
+    .fault-box {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .fault-box-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .fault-box-label {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #475569;
+    }
+
+    .fault-box-desc {
+      font-size: 19px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.4;
+      max-height: 92px;
+      overflow-y: auto;
+      padding-right: 8px;
+      margin-top: 4px;
+    }
+
+    .fault-box-submeta {
+      display: flex;
+      gap: 20px;
+      font-size: 15px;
+      color: #334155;
+      font-weight: 600;
+      padding-top: 8px;
+      border-top: 1.5px solid #e2e8f0;
+    }
+
+    .map-preview-card {
+      background: #f8fafc;
+      border: 2.5px solid #0284c7;
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      touch-action: manipulation;
+      text-align: left;
+      transition: background 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .map-preview-card:hover {
+      background: #f0f9ff;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.16);
+    }
+
+    .map-preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 800;
+      color: #0c4a6e;
+    }
+
+    .map-preview-svg-wrap {
+      flex: 1;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 112px;
+    }
+
+    .map-preview-cta {
+      background: #0284c7;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+      padding: 8px 12px;
+      border-radius: 8px;
+    }
+
+    .safety-warning-banner {
+      background: #fef2f2;
+      border: 3px solid #dc2626;
+      border-left-width: 12px;
+      border-radius: 10px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .safety-hazard-badge {
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      padding: 8px 12px;
+      border-radius: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .safety-hazard-text {
+      font-size: 17px;
+      font-weight: 800;
+      color: #7f1d1d;
+      line-height: 1.35;
+    }
+
+    .safety-gate-checkbox-row {
+      min-height: 68px;
+      background: #fffbeb;
+      border: 2.5px solid #d97706;
+      border-radius: 10px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .safety-gate-checkbox-row.checked {
+      background: #dcfce7;
+      border-color: #16a34a;
+    }
+
+    .safety-gate-checkbox-row input[type="checkbox"] {
+      width: 32px;
+      height: 32px;
+      accent-color: #15803d;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .safety-gate-label-text {
+      font-size: 18px;
+      font-weight: 800;
+      color: #78350f;
+    }
+
+    .safety-gate-checkbox-row.checked .safety-gate-label-text {
+      color: #14532d;
+    }
+
+    .btn-start-gate {
+      width: 100%;
+      height: 68px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .btn-start-gate:disabled {
+      background: #cbd5e1;
+      color: #475569;
+      border-color: #94a3b8;
+      opacity: 1;
+    }
+
+    .info-spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      flex: 1;
+    }
+
+    .info-spec-card {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .info-spec-card h3 {
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #0284c7;
+    }
+
+    .info-spec-card p {
+      font-size: 17px;
+      font-weight: 600;
+      color: #0f172a;
+      line-height: 1.45;
+    }
+
+    /* =========================================================
+       SCREEN 5 / STATE 7: ACTIVE JOB (RUNNING & PAUSED STATES)
+       ========================================================= */
+    .active-body {
+      flex: 1;
+      padding: 20px 28px 24px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .timer-stopped-banner {
+      background: #e0f2fe;
+      border: 2.5px solid #0284c7;
+      border-left-width: 10px;
+      border-radius: 12px;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .timer-stopped-banner.hidden {
+      display: none;
+    }
+
+    .timer-stopped-msg {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #0c4a6e;
+    }
+
+    .paused-amber-banner {
+      background: #fef3c7;
+      color: #78350f;
+      border: 3px solid #d97706;
+      border-left-width: 12px;
+      border-radius: 12px;
+      padding: 14px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      box-shadow: 0 6px 18px rgba(217, 119, 6, 0.22);
+    }
+
+    .paused-amber-banner.hidden {
+      display: none;
+    }
+
+    .paused-amber-banner.reminder-pulse {
+      background: #fde68a;
+      border-color: #b45309;
+    }
+
+    .paused-banner-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .paused-banner-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: #78350f;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .paused-banner-sub {
+      font-size: 15px;
+      font-weight: 700;
+      color: #92400e;
+    }
+
+    .paused-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .timer-hero-card {
+      flex: 1;
+      background: #ffffff;
+      border: 2.5px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 24px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    .timer-hero-card.is-paused {
+      border-color: #d97706;
+      background: #fffdf7;
+    }
+
+    .timer-hero-card.is-running {
+      border-color: #16a34a;
+    }
+
+    .timer-hero-card.is-stopped {
+      border-color: #0284c7;
+      background: #f8fafc;
+    }
+
+    .timer-kicker {
+      font-size: 15px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #475569;
+    }
+
+    .timer-clock-display {
+      font-size: 84px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      color: #0f172a;
+    }
+
+    .timer-hero-card.is-paused .timer-clock-display {
+      color: #92400e;
+    }
+
+    .timer-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .timer-status-pill.running {
+      background: #dcfce7;
+      color: #14532d;
+      border: 2px solid #16a34a;
+    }
+
+    .timer-status-pill.paused {
+      background: #fef3c7;
+      color: #78350f;
+      border: 2px solid #d97706;
+    }
+
+    .timer-status-pill.idle {
+      background: #f1f5f9;
+      color: #334155;
+      border: 2px solid #94a3b8;
+    }
+
+    .timer-status-pill.stopped {
+      background: #e0f2fe;
+      color: #0c4a6e;
+      border: 2px solid #0284c7;
+    }
+
+    .live-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #16a34a;
+      animation: pulseDot 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+
+    .timer-telemetry-strip {
+      width: 100%;
+      max-width: 820px;
+      margin-top: 6px;
+      padding-top: 14px;
+      border-top: 2px solid #e2e8f0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      text-align: center;
+    }
+
+    .telemetry-cell {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    .telemetry-label {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+
+    .telemetry-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+    }
+
+    .btn-timer-action {
+      height: 76px;
+      font-size: 21px;
+      font-weight: 800;
+      border-radius: 12px;
+    }
+
+    /* =========================================================
+       SCREEN 8: COMPLETE JOB (NOTES + PHOTO + 00:00 OVERRIDE)
+       ========================================================= */
+    .pinned-job-bar {
+      height: 56px;
+      min-height: 56px;
+      background: #0c4a6e;
+      color: #ffffff;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 3px solid #0284c7;
+    }
+
+    .pinned-job-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .pinned-id-pill {
+      background: #ffffff;
+      color: #0f172a;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .complete-body {
+      flex: 1;
+      padding: 16px 28px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .duration-summary-strip {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .duration-summary-strip.zero-warning {
+      background: #fffbeb;
+      border-color: #d97706;
+    }
+
+    .duration-metric-group {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .duration-metric {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .duration-metric-label {
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #475569;
+    }
+
+    .duration-metric-val {
+      font-size: 26px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #0f172a;
+    }
+
+    .duration-summary-strip.zero-warning .duration-metric-val {
+      color: #b45309;
+    }
+
+    /* 4.1 / 4.2 (A8) 00:00 Duration Override Prompt */
+    .zero-override-panel {
+      background: #fef3c7;
+      border: 2.5px solid #d97706;
+      border-left-width: 10px;
+      border-radius: 12px;
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .zero-override-panel.hidden {
+      display: none;
+    }
+
+    .zero-override-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 16px;
+      font-weight: 800;
+      color: #78350f;
+    }
+
+    .zero-override-chips {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .override-chip {
+      min-height: 60px;
+      padding: 8px 14px;
+      background: #ffffff;
+      border: 2px solid #d97706;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #78350f;
+      cursor: pointer;
+      touch-action: manipulation;
+      text-align: center;
+      transition: background 0.12s ease;
+    }
+
+    .override-chip:hover {
+      background: #fde68a;
+    }
+
+    .override-chip.selected {
+      background: #b45309;
+      color: #ffffff;
+      border-color: #78350f;
+    }
+
+    /* Main 2-Column Workspace on Screen 8: Notes (Left) + Photo Evidence (Right) */
+    .complete-workspace-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 20px;
+      min-height: 290px;
+    }
+
+    .complete-card {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .complete-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .complete-card-head h3 {
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .notes-saved-badge {
+      font-size: 14px;
+      font-weight: 800;
+      color: #15803d;
+      background: #dcfce7;
+      border: 1.5px solid #16a34a;
+      padding: 4px 10px;
+      border-radius: 6px;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .notes-saved-badge.visible {
+      opacity: 1;
+    }
+
+    .notes-textarea {
+      flex: 1;
+      width: 100%;
+      min-height: 150px;
+      padding: 14px 16px;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 600;
+      color: #0f172a;
+      background: #f8fafc;
+      border: 2.5px solid #94a3b8;
+      border-radius: 10px;
+      resize: none;
+      outline: none;
+      line-height: 1.45;
+    }
+
+    .notes-textarea:focus {
+      border-color: #0f4761;
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(15, 71, 97, 0.14);
+    }
+
+    .notes-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .notes-char-hint {
+      font-size: 14px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    /* Photo Evidence Panel (5.3.2 / 5.3.3 A9 & 5.3.3.2 I2) */
+    .photo-empty-box {
+      flex: 1;
+      background: #f8fafc;
+      border: 2.5px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .photo-empty-box.hidden {
+      display: none;
+    }
+
+    .photo-empty-icon {
+      font-size: 42px;
+    }
+
+    .photo-attached-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .photo-attached-box.hidden {
+      display: none;
+    }
+
+    .photo-preview-frame {
+      flex: 1;
+      background: #0f172a;
+      border: 2px solid #16a34a;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 148px;
+    }
+
+    .photo-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #dcfce7;
+      border: 2px solid #16a34a;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #14532d;
+    }
+
+    .photo-action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .btn-submit-complete {
+      width: 100%;
+      height: 68px;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    /* =========================================================
+       OVERLAY 1 (STATE 6): PAUSE REASON MODAL (Over State 5)
+       ========================================================= */
+    .pause-modal-card {
+      width: 100%;
+      max-width: 760px;
+      background: #ffffff;
+      border: 3px solid #0f172a;
+      border-radius: 16px;
+      padding: 30px 34px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .pause-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 14px;
+    }
+
+    .pause-modal-header h2 {
+      font-size: 24px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    .required-pill {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1.5px solid #d97706;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 6px;
+    }
+
+    .pause-reason-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .pause-chip-btn {
+      min-height: 92px;
+      padding: 16px 20px;
+      background: #f8fafc;
+      border: 2.5px solid #94a3b8;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-align: left;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.06s ease;
+    }
+
+    .pause-chip-btn:hover {
+      background: #e2e8f0;
+      border-color: #475569;
+    }
+
+    .pause-chip-btn.selected {
+      background: #fef3c7;
+      border-color: #d97706;
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.24);
+    }
+
+    .pause-chip-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: #e2e8f0;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pause-chip-btn.selected .pause-chip-icon {
+      background: #d97706;
+      color: #ffffff;
+    }
+
+    .pause-chip-text {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .pause-chip-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .pause-chip-sub {
+      font-size: 14px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .btn-confirm-pause {
+      width: 100%;
+      height: 68px;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    /* =========================================================
+       OVERLAY 2 (STATE 9): PRE-SUBMIT SUMMARY DIALOG (Over State 8)
+       ========================================================= */
+    .summary-modal-card {
+      width: 100%;
+      max-width: 780px;
+      background: #ffffff;
+      border: 3px solid #0f172a;
+      border-radius: 16px;
+      padding: 28px 34px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .summary-rows {
+      display: flex;
+      flex-direction: column;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .summary-row {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 16px;
+      padding: 14px 18px;
+      border-bottom: 1.5px solid #e2e8f0;
+      align-items: center;
+      background: #ffffff;
+    }
+
+    .summary-row:last-child {
+      border-bottom: none;
+    }
+
+    .summary-row-label {
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+    }
+
+    .summary-row-val {
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.4;
+    }
+
+    .summary-flag-amber {
+      background: #fef3c7;
+      border: 2px solid #d97706;
+      color: #92400e;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .summary-flag-green {
+      background: #dcfce7;
+      border: 2px solid #16a34a;
+      color: #14532d;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .summary-actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 18px;
+      margin-top: 4px;
+    }
+
+    /* =========================================================
+       OVERLAY 3 (STATE 10): CONFIRMATION + 10s UNDO BANNER
+       ========================================================= */
+    .undo-toast-card {
+      width: 100%;
+      max-width: 1080px;
+      background: #0f172a;
+      color: #ffffff;
+      border: 3px solid #22c55e;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .undo-toast-content {
+      padding: 18px 26px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .undo-toast-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .undo-toast-check {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #22c55e;
+      color: #052e16;
+      font-size: 24px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .undo-toast-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .undo-toast-sub {
+      font-size: 15px;
+      color: #cbd5e1;
+      font-weight: 600;
+      margin-top: 3px;
+    }
+
+    .undo-toast-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .btn-undo-big {
+      min-width: 156px;
+      min-height: 60px;
+      background: #f59e0b;
+      color: #0f172a;
+      border: 2px solid #fbbf24;
+      font-size: 19px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-undo-big:hover {
+      background: #fbbf24;
+    }
+
+    .undo-progress-track {
+      width: 100%;
+      height: 10px;
+      background: #1e293b;
+    }
+
+    .undo-progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #f59e0b);
+      transition: width 0.08s linear;
+    }
+
+    /* =========================================================
+       SCREEN 4: FULL-SCREEN HOSPITAL FLOOR MAP (3.2.1 R1 & 3.2.4)
+       ========================================================= */
+    .btn-close-map {
+      min-height: 60px;
+      min-width: 196px;
+      font-size: 18px;
+      font-weight: 800;
+      padding: 0 24px;
+    }
+
+    .map-full-wrapper {
+      flex: 1;
+      padding: 16px 28px 18px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .map-canvas-box {
+      flex: 1;
+      background: #f8fafc;
+      border: 2.5px solid #94a3b8;
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .map-legend-bar {
+      min-height: 62px;
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .map-legend-items {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .legend-dot-you {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 3px solid #bae6fd;
+    }
+
+    .legend-dot-target {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #dc2626;
+      border: 3px solid #fecaca;
+    }
+
+    .legend-line-route {
+      width: 28px;
+      height: 0;
+      border-top: 4px dashed #0284c7;
+    }
+
+    .legend-swatch-room {
+      width: 22px;
+      height: 16px;
+      border-radius: 4px;
+      background: #fef2f2;
+      border: 2.5px solid #dc2626;
+    }
+
+    .map-distance-pill {
+      background: #e0f2fe;
+      color: #0c4a6e;
+      border: 1.5px solid #0284c7;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- =========================================================
+         STATE 1: LOGIN (ACTIVE SESSION WARNING)
+         ========================================================= -->
+    <section class="screen active" id="s1-login" aria-label="Technician Login">
+      <div class="session-warning-bar" id="login-session-bar">
+        <div class="session-warning-text" id="login-session-text">
+          <span class="warning-icon-box">!</span>
+          <span>Currently signed in: <strong>A. Hassan (Tech #089)</strong> — Verify your identity before starting a shift</span>
+        </div>
+        <button type="button" class="btn btn-warning" id="btn-login-switch-user" onclick="handleLoginSwitchUser()">
+          Switch User
+        </button>
+      </div>
+
+      <div class="login-main">
+        <div class="login-card">
+          <div class="login-card-header">
+            <span class="login-kicker">TrustMaint Estates &amp; Facilities</span>
+            <h1>Hospital Maintenance Sign-In</h1>
+            <p>12&quot; Shared Ward Tablet &bull; Enter technician credentials to load queue</p>
+          </div>
+
+          <div class="login-error-msg" id="login-error-msg">
+            Please enter both your technician username and password.
+          </div>
+
+          <form id="login-form" onsubmit="handleLoginSubmit(event)">
+            <div class="form-group">
+              <label class="form-label" for="input-username">Technician Username / Trust Email</label>
+              <div class="input-wrapper">
+                <input
+                  type="text"
+                  id="input-username"
+                  class="form-input"
+                  value="j.mason@trustmaint.nhs.uk"
+                  placeholder="e.g. j.mason@trustmaint.nhs.uk"
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="input-password">Password</label>
+              <div class="input-wrapper">
+                <input
+                  type="password"
+                  id="input-password"
+                  class="form-input has-toggle"
+                  value="MaintShift2026"
+                  placeholder="Enter password"
+                />
+                <button
+                  type="button"
+                  id="btn-toggle-pw"
+                  class="btn-toggle-pw"
+                  onclick="togglePasswordVisibility()"
+                >
+                  &#128065; Show
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" id="btn-login-submit" class="btn btn-primary btn-login-submit">
+              LOG IN
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         STATE 2: ASSIGNED JOB LIST
+         ========================================================= -->
+    <section class="screen" id="s2-joblist" aria-label="Assigned Job List">
+      <header class="app-header">
+        <div class="brand-group">
+          <span class="brand-badge">TRUSTMAINT</span>
+          <span class="brand-title">Hospital Maintenance Portal</span>
+        </div>
+        <div class="user-pill-group">
+          <div class="user-identity">
+            <div class="user-avatar" id="header-avatar">JM</div>
+            <div class="user-meta">
+              <span class="user-name" id="header-user-name">J. Mason</span>
+              <span class="user-role" id="header-user-id">Tech #104 &bull; Estates &amp; Medical Gas</span>
+            </div>
+          </div>
+          <button type="button" class="btn-header-switch" onclick="handleSignOutToLogin()">
+            Switch User
+          </button>
+        </div>
+      </header>
+
+      <!-- 1.5 Login Arrival / Undo Restoration Status Banner -->
+      <div class="login-toast-banner" id="joblist-login-toast">
+        <div class="toast-left">
+          <span class="toast-check" id="joblist-toast-icon">&#10003;</span>
+          <span id="joblist-login-toast-text">Signed in as J. Mason (Tech #104) — Previous session closed.</span>
+        </div>
+        <div class="toast-right-actions">
+          <button
+            type="button"
+            class="btn btn-warning"
+            id="btn-reopen-undone"
+            style="display: none;"
+            onclick="reopenUndoneCompletion()"
+          >
+            Re-open Completion Form
+          </button>
+          <button type="button" class="btn-toast-close" onclick="dismissLoginToast()" aria-label="Dismiss banner">
+            &times;
+          </button>
+        </div>
+      </div>
+
+      <div class="joblist-toolbar">
+        <div class="toolbar-heading">
+          <h2>Assigned Maintenance Queue</h2>
+          <p id="queue-summary-text">Urgent faults pinned to top &bull; Tap any card to inspect details &amp; safety notes</p>
+        </div>
+        <div class="filter-chips" id="filter-chips">
+          <button type="button" class="filter-chip active" data-filter="All" onclick="setJobFilter('All')">All (7)</button>
+          <button type="button" class="filter-chip" data-filter="Urgent" onclick="setJobFilter('Urgent')">&#9888; Urgent (3)</button>
+          <button type="button" class="filter-chip" data-filter="Routine" onclick="setJobFilter('Routine')">&#9679; Routine (4)</button>
+        </div>
+      </div>
+
+      <div class="joblist-scroll" id="joblist-container"></div>
+    </section>
+
+    <!-- =========================================================
+         STATE 3: JOB DETAILS (MAP COLLAPSED + SAFETY GATE)
+         ========================================================= -->
+    <section class="screen" id="s3-details" aria-label="Job Details">
+      <header class="app-header">
+        <div class="brand-group">
+          <span class="brand-badge">JOB DETAILS</span>
+          <span class="brand-title" id="s3-header-job">JOB-204 &mdash; Urgent Priority</span>
+        </div>
+        <div class="user-pill-group">
+          <div class="user-identity">
+            <div class="user-avatar" id="s3-avatar">JM</div>
+            <div class="user-meta">
+              <span class="user-name" id="s3-user-name">J. Mason</span>
+              <span class="user-role" id="s3-user-id">Tech #104</span>
+            </div>
+          </div>
+          <button type="button" class="btn-header-switch" onclick="returnToJobList()">&larr; Back to List</button>
+        </div>
+      </header>
+
+      <div class="location-breadcrumb-bar">
+        <div class="breadcrumb-segments" id="s3-breadcrumb">
+          <span>BUILDING A</span>
+          <span class="breadcrumb-sep">|</span>
+          <span>FLOOR 3</span>
+          <span class="breadcrumb-sep">|</span>
+          <span>WARD 3B &mdash; BED 4</span>
+        </div>
+        <span class="location-zone-tag" id="s3-zone-tag">Asset: MED-GAS-O2-3B04</span>
+      </div>
+
+      <div class="details-tab-bar" role="tablist">
+        <button
+          type="button"
+          class="details-tab active"
+          id="tab-btn-fault"
+          role="tab"
+          aria-selected="true"
+          onclick="switchDetailsTab('fault')"
+        >
+          &#9888; Fault &amp; Safety Gate
+        </button>
+        <button
+          type="button"
+          class="details-tab"
+          id="tab-btn-info"
+          role="tab"
+          aria-selected="false"
+          onclick="switchDetailsTab('info')"
+        >
+          &#9432; Additional Asset Info
+        </button>
+      </div>
+
+      <div class="details-body">
+        <div class="details-tab-panel active" id="tab-panel-fault">
+          <div class="details-top-grid">
+            <div class="fault-box">
+              <div>
+                <div class="fault-box-meta" id="s3-fault-badges">
+                  <span class="priority-badge urgent">&#9888; URGENT</span>
+                  <span class="job-id-tag">JOB-204</span>
+                  <span class="status-pill">Status: Open</span>
+                </div>
+                <p class="fault-box-label" style="margin-top: 10px;">Reported Fault Description (Scrollable)</p>
+                <div class="fault-box-desc" id="s3-fault-desc">
+                  Primary wall-mounted oxygen outlet valve leaking continuously with audible hiss.
+                </div>
+              </div>
+              <div class="fault-box-submeta" id="s3-fault-submeta">
+                <span><strong>Reported:</strong> 08:15</span>
+                <span><strong>By:</strong> Sr. Nurse E. Clarke (Ext. 4412)</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="map-preview-card"
+              onclick="showScreen('s4-map')"
+              aria-label="Expand full-screen hospital floor map"
+            >
+              <div class="map-preview-header">
+                <span>FLOOR PLAN PREVIEW (COLLAPSED)</span>
+                <span id="s3-map-ward-badge">Ward 3B</span>
+              </div>
+              <div class="map-preview-svg-wrap" id="s3-mini-map-container"></div>
+              <div class="map-preview-cta">
+                &#128269; Tap to Expand Full-Screen Map
+              </div>
+            </button>
+          </div>
+
+          <div class="safety-warning-banner" role="alert">
+            <span class="safety-hazard-badge">&#9888; HAZARD ISOLATION</span>
+            <p class="safety-hazard-text" id="s3-safety-banner-text">
+              ISOLATE O2 ZONE VALVE (AVSU-3B) BEFORE WORK. No open flames or oil-based lubricants.
+            </p>
+          </div>
+
+          <label class="safety-gate-checkbox-row" id="s3-safety-row" for="s3-safety-checkbox">
+            <input
+              type="checkbox"
+              id="s3-safety-checkbox"
+              onchange="toggleSafetyAcknowledgement(this.checked)"
+            />
+            <span class="safety-gate-label-text" id="s3-safety-checkbox-label">
+              Confirm: O2 zone valve (AVSU-3B) isolated &amp; line pressure bled
+            </span>
+          </label>
+
+          <button
+            type="button"
+            id="btn-s3-start-timer"
+            class="btn btn-success btn-start-gate"
+            disabled
+            onclick="startSelectedJob()"
+          >
+            &#128274; Start Timer (Confirm Safety Isolation Above to Unlock)
+          </button>
+        </div>
+
+        <div class="details-tab-panel" id="tab-panel-info">
+          <div class="info-spec-grid" id="s3-info-grid"></div>
+          <button
+            type="button"
+            class="btn btn-primary"
+            style="width: 100%; height: 64px;"
+            onclick="switchDetailsTab('fault')"
+          >
+            &larr; Return to Fault &amp; Safety Gate
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         STATE 4: JOB DETAILS (FULL-SCREEN HOSPITAL FLOOR MAP)
+         3.2.1 (R1) Auto-zoomed ward schematic + 3.2.4 oversized Close
+         ========================================================= -->
+    <section class="screen" id="s4-map" aria-label="Full-Screen Hospital Map">
+      <header class="app-header">
+        <div class="brand-group">
+          <span class="brand-badge">FLOOR MAP</span>
+          <span class="brand-title" id="s4-map-title">Building A &bull; Floor 3 &bull; Ward 3B - Bed 4</span>
+        </div>
+        <button type="button" class="btn btn-warning btn-close-map" onclick="showScreen('s3-details')">
+          &times; Close Map
+        </button>
+      </header>
+
+      <!-- 3.2.1 (R1) Synchronized Floor & Target Room Sub-Bar -->
+      <div class="location-breadcrumb-bar">
+        <div class="breadcrumb-segments" id="s4-breadcrumb">
+          <span>BUILDING A</span>
+          <span class="breadcrumb-sep">|</span>
+          <span>FLOOR 3</span>
+          <span class="breadcrumb-sep">|</span>
+          <span>WARD 3B</span>
+          <span class="breadcrumb-sep">|</span>
+          <span>BED 4</span>
+        </div>
+        <span class="location-zone-tag" id="s4-asset-tag">Asset: MED-GAS-O2-3B04</span>
+      </div>
+
+      <div class="map-full-wrapper">
+        <div class="map-canvas-box" id="s4-full-map-container">
+          <!-- Full-screen scaled hospital floor SVG rendered dynamically by JS -->
+        </div>
+
+        <div class="map-legend-bar">
+          <div class="map-legend-items">
+            <span class="legend-item"><span class="legend-dot-you"></span>You are here (Lift Lobby)</span>
+            <span class="legend-item"><span class="legend-dot-target"></span>Fault Location Pin</span>
+            <span class="legend-item"><span class="legend-line-route"></span>Recommended Corridor Route</span>
+            <span class="legend-item"><span class="legend-swatch-room"></span>Highlighted Target Zone</span>
+          </div>
+          <span class="map-distance-pill" id="s4-distance-pill">Est. Walk: ~24m via Main Corridor</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         STATE 5 / STATE 7: ACTIVE JOB (RUNNING, PAUSED, STOPPED)
+         ========================================================= -->
+    <section class="screen" id="s5-active" aria-label="Active Job Timer">
+      <header class="app-header">
+        <div class="brand-group">
+          <span class="brand-badge">ACTIVE REPAIR</span>
+          <span class="brand-title" id="s5-job-banner">JOB-204 &bull; Ward 3B - Bed 4</span>
+        </div>
+        <div class="user-pill-group">
+          <div class="user-identity">
+            <div class="user-avatar" id="s5-avatar">JM</div>
+            <div class="user-meta">
+              <span class="user-name" id="s5-user-name">J. Mason</span>
+              <span class="user-role" id="s5-user-id">Tech #104</span>
+            </div>
+          </div>
+          <button type="button" class="btn-header-switch" onclick="backToDetailsFromActive()">&larr; Job Details</button>
+        </div>
+      </header>
+
+      <div class="location-breadcrumb-bar">
+        <div class="breadcrumb-segments" id="s5-breadcrumb">
+          <span>BUILDING A</span>
+          <span class="breadcrumb-sep">|</span>
+          <span>FLOOR 3</span>
+          <span class="breadcrumb-sep">|</span>
+          <span>WARD 3B &mdash; BED 4</span>
+        </div>
+        <span class="location-zone-tag" style="background: #15803d;">&#10003; Safety Isolation Verified</span>
+      </div>
+
+      <div class="active-body">
+        <!-- 4.1 / 4.2 (A8) Conditional Banner (Shown when timerState === 'idle' or 'stopped') -->
+        <div class="timer-stopped-banner hidden" id="s5-stopped-banner">
+          <div class="timer-stopped-msg">
+            <span class="warning-icon-box" style="background: #0284c7;">!</span>
+            <span id="s5-stopped-banner-text">Safety confirmed — Timer is currently stopped. Tap <strong>Start Timer</strong> to log active work.</span>
+          </div>
+          <button type="button" class="btn btn-success" id="btn-s5-banner-start" onclick="startOrResumeTimer()">
+            &#9654; Start Timer
+          </button>
+        </div>
+
+        <!-- State 7: Full-Width Amber PAUSED Banner (4.4.1.2 S2 & 4.4.2 A8) -->
+        <div class="paused-amber-banner hidden" id="s5-paused-banner" role="alert">
+          <div class="paused-banner-info">
+            <div class="paused-banner-title" id="s5-paused-title">
+              &#9888; TIMER PAUSED &mdash; Reason: Collecting parts
+            </div>
+            <div class="paused-banner-sub" id="s5-paused-sub">
+              Current pause duration: 00:00 &bull; Active work clock frozen
+            </div>
+          </div>
+          <div class="paused-banner-actions">
+            <button type="button" class="btn btn-secondary" onclick="openPauseReasonModal(true)">
+              Change Reason
+            </button>
+            <button type="button" class="btn btn-success" onclick="resumeFromPaused()">
+              &#9654; Resume Timer
+            </button>
+          </div>
+        </div>
+
+        <!-- 4.3 Central High-Contrast Elapsed Timer Readout -->
+        <div class="timer-hero-card is-running" id="s5-timer-card">
+          <span class="timer-kicker" id="s5-timer-kicker">Active Repair Elapsed Time</span>
+          <div class="timer-clock-display" id="s5-clock-readout">00:00:00</div>
+          <div class="timer-status-pill running" id="s5-status-pill">
+            <span class="live-dot"></span>
+            <span>RUNNING &mdash; Logging Active Work</span>
+          </div>
+
+          <div class="timer-telemetry-strip">
+            <div class="telemetry-cell">
+              <div class="telemetry-label">Shift Start Time</div>
+              <div class="telemetry-val" id="s5-started-at">--:--:--</div>
+            </div>
+            <div class="telemetry-cell">
+              <div class="telemetry-label">Excluded Paused Time</div>
+              <div class="telemetry-val" id="s5-paused-total">00:00</div>
+            </div>
+            <div class="telemetry-cell">
+              <div class="telemetry-label">Current Fault Ticket</div>
+              <div class="telemetry-val" id="s5-ticket-ref">JOB-204 (Urgent)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4.4.1.1 & 5.1.1 Oversized Widely-Spaced Pause & Stop Buttons -->
+        <div class="timer-controls-grid">
+          <button
+            type="button"
+            id="btn-s5-primary-toggle"
+            class="btn btn-warning btn-timer-action"
+            onclick="handlePrimaryTimerToggle()"
+          >
+            &#9208; Pause Timer
+          </button>
+          <button
+            type="button"
+            id="btn-s5-stop-complete"
+            class="btn btn-primary btn-timer-action"
+            onclick="stopTimerAndProceedToComplete()"
+          >
+            &#9632; Stop Timer &amp; Complete Job
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         STATE 8: COMPLETE JOB (NOTES + PHOTO + 00:00 OVERRIDE)
+         ========================================================= -->
+    <section class="screen" id="s8-complete" aria-label="Complete Job">
+      <header class="app-header">
+        <div class="brand-group">
+          <span class="brand-badge">COMPLETE JOB</span>
+          <span class="brand-title" id="s8-job-banner">JOB-204 &bull; Ward 3B - Bed 4</span>
+        </div>
+        <div class="user-pill-group">
+          <div class="user-identity">
+            <div class="user-avatar" id="s8-avatar">JM</div>
+            <div class="user-meta">
+              <span class="user-name" id="s8-user-name">J. Mason</span>
+              <span class="user-role" id="s8-user-id">Tech #104</span>
+            </div>
+          </div>
+          <button type="button" class="btn-header-switch" onclick="returnToActiveFromComplete()">&larr; Back to Active Job</button>
+        </div>
+      </header>
+
+      <!-- 5.2.2 / 5.3.3.2 (I2) Pinned Job ID, Fault & Location Strip -->
+      <div class="pinned-job-bar">
+        <div class="pinned-job-left">
+          <span class="pinned-id-pill" id="s8-pinned-id">JOB-204</span>
+          <span id="s8-pinned-title">Oxygen Valve Leak</span>
+          <span style="color: #7dd3fc;">|</span>
+          <span id="s8-pinned-location">BUILDING A &bull; FLOOR 3 &bull; WARD 3B - BED 4</span>
+        </div>
+        <span class="location-zone-tag" id="s8-pinned-asset" style="background: #0284c7;">Asset: MED-GAS-O2-3B04</span>
+      </div>
+
+      <div class="complete-body">
+        <!-- Frozen Duration Summary Strip -->
+        <div class="duration-summary-strip" id="s8-duration-strip">
+          <div class="duration-metric-group">
+            <div class="duration-metric">
+              <span class="duration-metric-label">Logged Duration:</span>
+              <span class="duration-metric-val" id="s8-logged-duration">00:00:00</span>
+            </div>
+            <div class="duration-metric">
+              <span class="duration-metric-label">Paused Excluded:</span>
+              <span class="duration-metric-val" id="s8-paused-excluded" style="font-size: 20px; color: #475569;">00:00</span>
+            </div>
+          </div>
+          <span class="timer-status-pill stopped" id="s8-duration-pill">&#9632; Timer Stopped &amp; Locked</span>
+        </div>
+
+        <!-- 4.1 / 4.2 (A8) Conditional 00:00 Duration Override Prompt -->
+        <div class="zero-override-panel hidden" id="s8-zero-override-panel" role="alert">
+          <div class="zero-override-header">
+            <span id="s8-zero-override-title">&#9888; 00:00:00 Duration Logged — Select Mandatory Override Reason to Proceed:</span>
+            <span class="required-pill">4.1 / 4.2 (A8) Check</span>
+          </div>
+          <div class="zero-override-chips">
+            <button
+              type="button"
+              class="override-chip"
+              data-override="Forgot to start timer (work completed)"
+              onclick="selectZeroOverrideReason('Forgot to start timer (work completed)')"
+            >
+              Forgot to start timer (work completed)
+            </button>
+            <button
+              type="button"
+              class="override-chip"
+              data-override="Quick visual inspection / under 1s"
+              onclick="selectZeroOverrideReason('Quick visual inspection / under 1s')"
+            >
+              Quick visual inspection / under 1s
+            </button>
+            <button
+              type="button"
+              class="override-chip"
+              data-override="Fault already cleared on arrival"
+              onclick="selectZeroOverrideReason('Fault already cleared on arrival')"
+            >
+              Fault already cleared on arrival
+            </button>
+          </div>
+        </div>
+
+        <!-- Two-Column Workspace: Repair Notes (Left) + Photo Evidence (Right) -->
+        <div class="complete-workspace-grid">
+          <!-- Repair Notes Card -->
+          <div class="complete-card">
+            <div class="complete-card-head">
+              <h3>Repair Notes &amp; Parts Used</h3>
+              <span class="notes-saved-badge" id="s8-notes-saved-badge">&#10003; Notes Saved</span>
+            </div>
+            <textarea
+              id="s8-notes-input"
+              class="notes-textarea"
+              placeholder="Enter repair actions taken, parts replaced, and post-work safety test readings (e.g., Replaced O2 valve O-ring seal; pressure-tested OK at 4.0 bar)..."
+              oninput="handleNotesInput(this.value)"
+            ></textarea>
+            <div class="notes-footer-row">
+              <span class="notes-char-hint" id="s8-notes-char-count">0 characters entered</span>
+              <button type="button" class="btn btn-secondary" onclick="confirmNotesDone()">
+                &#10003; Done
+              </button>
+            </div>
+          </div>
+
+          <!-- 5.3.2 / 5.3.3 (A9) & 5.3.3.2 (I2) Photo Evidence Card -->
+          <div class="complete-card">
+            <div class="complete-card-head">
+              <h3>Photographic Evidence</h3>
+              <span style="font-size: 14px; font-weight: 700; color: #475569;" id="s8-photo-meta-label">Auto-attaches on capture</span>
+            </div>
+
+            <!-- Empty state: Capture button -->
+            <div class="photo-empty-box" id="s8-photo-empty">
+              <div class="photo-empty-icon">&#128247;</div>
+              <p style="font-size: 16px; font-weight: 700; color: #334155;">
+                No completion photo attached yet.<br>
+                <span style="font-weight: 600; color: #64748b; font-size: 14px;">Captured images auto-attach directly to this ticket.</span>
+              </p>
+              <button type="button" class="btn btn-primary" style="width: 100%; max-width: 340px;" onclick="captureRepairPhoto()">
+                &#128247; Capture &amp; Auto-Attach Photo
+              </button>
+            </div>
+
+            <!-- Attached state: Stamped preview + explicit badge + Retake / Remove -->
+            <div class="photo-attached-box hidden" id="s8-photo-attached">
+              <div class="photo-preview-frame" id="s8-photo-preview-svg"></div>
+              <div class="photo-badge-row">
+                <span id="s8-photo-badge-text">&#10003; 1 photo attached</span>
+                <span id="s8-photo-file-meta" style="font-size: 13px; color: #166534;">Auto-attached</span>
+              </div>
+              <div class="photo-action-row">
+                <button type="button" class="btn btn-secondary" onclick="retakeRepairPhoto()">
+                  &#8635; Retake
+                </button>
+                <button type="button" class="btn btn-danger" onclick="removeRepairPhoto()">
+                  &#10005; Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Primary Submit Gate -->
+        <button
+          type="button"
+          id="btn-s8-submit-job"
+          class="btn btn-success btn-submit-complete"
+          onclick="openSubmitSummaryOverlay()"
+        >
+          Review &amp; Submit Job &rarr;
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         OVERLAY 1 (STATE 6): PAUSE REASON MODAL (Over State 5)
+         ========================================================= -->
+    <div class="overlay" id="overlay-pause-modal" role="dialog" aria-modal="true" aria-labelledby="pause-modal-title">
+      <div class="pause-modal-card">
+        <div class="pause-modal-header">
+          <h2 id="pause-modal-title">PAUSE TIMER &mdash; Select Reason (Required)</h2>
+          <span class="required-pill">Mandatory Selection</span>
+        </div>
+
+        <p style="font-size: 16px; font-weight: 600; color: #334155;">
+          Choose the reason for pausing active work on <strong id="pause-modal-job-ref">JOB-204</strong>. Downtime is logged separately from repair duration:
+        </p>
+
+        <div class="pause-reason-grid" id="pause-reason-grid">
+          <button type="button" class="pause-chip-btn" data-reason="Collecting parts" onclick="selectPauseReasonChip('Collecting parts')">
+            <span class="pause-chip-icon">&#128295;</span>
+            <span class="pause-chip-text">
+              <span class="pause-chip-title">Collecting parts</span>
+              <span class="pause-chip-sub">Estates stores / valve spare retrieval</span>
+            </span>
+          </button>
+
+          <button type="button" class="pause-chip-btn" data-reason="Awaiting access" onclick="selectPauseReasonChip('Awaiting access')">
+            <span class="pause-chip-icon">&#128682;</span>
+            <span class="pause-chip-text">
+              <span class="pause-chip-title">Awaiting access</span>
+              <span class="pause-chip-sub">Clinical procedure / ward bay occupied</span>
+            </span>
+          </button>
+
+          <button type="button" class="pause-chip-btn" data-reason="Break" onclick="selectPauseReasonChip('Break')">
+            <span class="pause-chip-icon">&#9749;</span>
+            <span class="pause-chip-text">
+              <span class="pause-chip-title">Break</span>
+              <span class="pause-chip-sub">Scheduled shift rest or meal break</span>
+            </span>
+          </button>
+
+          <button type="button" class="pause-chip-btn" data-reason="Other" onclick="selectPauseReasonChip('Other')">
+            <span class="pause-chip-icon">&bull;&bull;&bull;</span>
+            <span class="pause-chip-text">
+              <span class="pause-chip-title">Other</span>
+              <span class="pause-chip-sub">Supervisor call or unlisted delay</span>
+            </span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          id="btn-confirm-pause"
+          class="btn btn-warning btn-confirm-pause"
+          disabled
+          onclick="confirmPauseSelection()"
+        >
+          Confirm Pause (Select a Reason Above)
+        </button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         OVERLAY 2 (STATE 9): PRE-SUBMIT SUMMARY DIALOG (Over State 8)
+         5.2.2 (I2), 5.3 (A9), 5.4.2 (C1) & 5.4.3
+         ========================================================= -->
+    <div class="overlay" id="overlay-submit-summary" role="dialog" aria-modal="true" aria-labelledby="summary-modal-title">
+      <div class="summary-modal-card">
+        <div class="pause-modal-header">
+          <h2 id="summary-modal-title">CONFIRM SUBMISSION &mdash; Review Record</h2>
+          <span class="required-pill" style="background: #e0f2fe; color: #0c4a6e; border-color: #0284c7;">Pre-Submit Gate</span>
+        </div>
+
+        <div class="summary-rows">
+          <div class="summary-row">
+            <span class="summary-row-label">Job &amp; Location</span>
+            <span class="summary-row-val" id="s9-val-job">JOB-204 | Building A &bull; Floor 3 &bull; Ward 3B - Bed 4</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-row-label">Logged Duration</span>
+            <span class="summary-row-val" id="s9-val-duration">00:24:15</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-row-label">Repair Notes</span>
+            <span class="summary-row-val" id="s9-val-notes">Replaced O2 valve seal; tested OK.</span>
+          </div>
+          <div class="summary-row">
+            <span class="summary-row-label">Photo Evidence</span>
+            <div class="summary-row-val" id="s9-val-photo"></div>
+          </div>
+        </div>
+
+        <div class="summary-actions-grid">
+          <button type="button" class="btn btn-secondary" style="height: 66px; font-size: 18px;" onclick="hideOverlay('overlay-submit-summary')">
+            &larr; Cancel &amp; Edit
+          </button>
+          <button type="button" class="btn btn-success" style="height: 66px; font-size: 19px;" onclick="confirmFinalSubmission()">
+            &#10003; Confirm Submit
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         OVERLAY 3 (STATE 10): CONFIRMATION + 10s UNDO BANNER (Over State 2)
+         5.5.1 & 5.4.2 / 5.5.2 (C1)
+         ========================================================= -->
+    <div class="overlay toast-overlay" id="overlay-undo-toast" role="status" aria-live="polite">
+      <div class="undo-toast-card">
+        <div class="undo-toast-content">
+          <div class="undo-toast-left">
+            <span class="undo-toast-check">&#10003;</span>
+            <div>
+              <div class="undo-toast-title" id="undo-toast-title">JOB-204 Completed (10s...)</div>
+              <div class="undo-toast-sub" id="undo-toast-sub">Record queued for hospital audit log &bull; Tap UNDO within 10s to revert closure</div>
+            </div>
+          </div>
+          <div class="undo-toast-actions">
+            <button type="button" class="btn btn-undo-big" onclick="undoJobSubmission()">
+              &#8630; UNDO
+            </button>
+            <button type="button" class="btn btn-secondary" onclick="commitAndDismissUndoToast()">
+              Dismiss
+            </button>
+          </div>
+        </div>
+        <div class="undo-progress-track">
+          <div class="undo-progress-fill" id="undo-progress-fill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Single source of truth
+    const state = {
+      currentUser: null,
+      previousSessionUser: 'A. Hassan (Tech #089)',
+      selectedJobId: 'JOB-204',
+      activeFilter: 'All',
+      activeDetailsTab: 'fault',
+      jobListScrollTop: 0,
+      timerState: 'idle',            // 'idle' | 'running' | 'paused' | 'stopped'
+      startTimestamp: null,          // epoch ms when active work timer started
+      totalPausedMs: 0,              // accumulated paused ms across completed pauses
+      pauseStartedAt: null,          // epoch ms when current pause began
+      finalElapsedMs: 0,             // frozen active duration ms when stopped
+      timerNeverStarted: false,      // distinguishes idle-at-stop vs stopped-at-0
+      elapsedSeconds: 0,             // computed active work seconds
+      pauseReason: null,             // committed pause reason
+      pendingPauseReason: null,      // selected reason inside State 6 modal prior to Confirm
+      zeroDurationOverrideReason: '',// mandatory 4.1/4.2 (A8) reason if logged duration is 00:00:00
+      notes: '',
+      photoAttached: false,
+      photoTakeCount: 0,
+      photoCapturedAt: null,
+      safetyAcknowledged: false,
+      loginToastVisible: false,
+      lastSubmittedJobId: null,
+      previousJobStatusBeforeSubmit: null
+    };
+
+    // Sample hospital maintenance jobs (7 objects — Urgent & Routine matching filter chips)
+    const jobs = [
+      {
+        id: 'JOB-204',
+        priority: 'Urgent',
+        status: 'Open',
+        building: 'Building A',
+        floor: 'Floor 3',
+        ward: 'Ward 3B',
+        bed: 'Bed 4',
+        reportedTime: '08:15',
+        reportedBy: 'Sr. Nurse E. Clarke (Ext. 4412)',
+        assetTag: 'MED-GAS-O2-3B04',
+        equipmentModel: 'BeaconMedaes Gem 10 Wall O2 Outlet',
+        permitRequired: 'Medical Gas Permit-to-Work (MGPS-04)',
+        faultDescription: 'Primary wall-mounted oxygen outlet valve leaking continuously with audible hiss at bedside manifold. Nursing staff reported pressure drop during routine morning check; backup portable cylinder currently in use for patient.',
+        safetyNotes: 'ISOLATE O2 ZONE VALVE (AVSU-3B) BEFORE WORK. No open flames or oil-based lubricants.',
+        safetyCheckLabel: 'Confirm: O2 zone valve (AVSU-3B) isolated & line pressure bled',
+        pinX: 258,
+        pinY: 42,
+        timerState: 'idle',
+        startTimestamp: null,
+        totalPausedMs: 0,
+        pauseStartedAt: null,
+        finalElapsedMs: 0,
+        timerNeverStarted: false,
+        pauseReason: null,
+        zeroDurationOverrideReason: '',
+        notes: '',
+        photoAttached: false,
+        photoTakeCount: 0,
+        photoCapturedAt: null
+      },
+      {
+        id: 'JOB-209',
+        priority: 'Urgent',
+        status: 'Open',
+        building: 'Building A',
+        floor: 'Floor 1',
+        ward: 'ICU North',
+        bed: 'Bay 2',
+        reportedTime: '08:42',
+        reportedBy: 'Charge Nurse D. Patel (Ext. 4108)',
+        assetTag: 'NC-ICU-N02',
+        equipmentModel: 'Static Systems Ultima Bedhead Call Unit',
+        permitRequired: 'Clinical Area Low-Voltage Isolation',
+        faultDescription: 'Nurse call emergency pull-cord and bedside pear-push button unresponsive at Bay 2 console. Central nursing station indicator fails to chime when triggered; requires urgent continuity test and socket replacement.',
+        safetyNotes: 'Confirm backup call bell active with charge nurse before disconnecting low-voltage panel.',
+        safetyCheckLabel: 'Confirm: Backup bedside call bell verified active with charge nurse',
+        pinX: 95,
+        pinY: 36,
+        timerState: 'idle',
+        startTimestamp: null,
+        totalPausedMs: 0,
+        pauseStartedAt: null,
+        finalElapsedMs: 0,
+        timerNeverStarted: false,
+        pauseReason: null,
+        zeroDurationOverrideReason: '',
+        notes: '',
+        photoAttached: false,
+        photoTakeCount: 0,
+        photoCapturedAt: null
+      },
+      {
+        id: 'JOB-212',
+        priority: 'Urgent',
+        status: 'Open',
+        building: 'Building B',
+        floor: 'Floor 2',
+        ward: 'Surgical Recovery',
+        bed: 'Bed 7',
+        reportedTime: '09:00',
+        reportedBy: 'ODA M. Al-Khalifa (Ext. 5204)',
+        assetTag: 'VAC-REG-SR07',
+        equipmentModel: 'Ohio Medical High-Vacuum Suction Regulator',
+        permitRequired: 'Infection Control & Bio-Trap Clearance',
+        faultDescription: 'Medical vacuum suction regulator failing to hold negative pressure above -15 kPa despite full wall-valve opening. Suspected internal diaphragm tear or clogged hydrophobic filter canister.',
+        safetyNotes: 'Wear nitrile gloves and eye protection; verify bio-trap filter is sealed prior to removal.',
+        safetyCheckLabel: 'Confirm: Nitrile PPE worn & bio-trap canister sealed before removal',
+        pinX: 225,
+        pinY: 86,
+        timerState: 'idle',
+        startTimestamp: null,
+        totalPausedMs: 0,
+        pauseStartedAt: null,
+        finalElapsedMs: 0,
+        timerNeverStarted: false,
+        pauseReason: null,
+        zeroDurationOverrideReason: '',
+        notes: '',
+        photoAttached: false,
+        photoTakeCount: 0,
+        photoCapturedAt: null
+      },
+      {
+        id: 'JOB-215',
+        priority: 'Routine',
+        status: 'Open',
+        building: 'Building A',
+        floor: 'Floor 2',
+        ward: 'Corridor B',
+        bed: 'N/A',
+        reportedTime: '09:05',
+        reportedBy: 'Ward Clerk S. Jenkins (Ext. 4201)',
+        assetTag: 'LGT-LED-2B14',
+        equipmentModel: 'Thorn Omega Pro 600x600 Recessed LED Panel',
+        permitRequired: 'LV Circuit Lock-Off (DB-2B)',
+        faultDescription: 'Overhead 600x600 LED ceiling luminaire flickering intermittently outside clean linen store. Driver unit likely failing under thermal load; inspect DALI ballast and replace if faulty.',
+        safetyNotes: 'Isolate lighting circuit MCB-2B at sub-distribution board and lock off before opening diffuser.',
+        safetyCheckLabel: 'Confirm: Lighting circuit MCB-2B isolated & locked off at board',
+        pinX: 165,
+        pinY: 62,
+        timerState: 'idle',
+        startTimestamp: null,
+        totalPausedMs: 0,
+        pauseStartedAt: null,
+        finalElapsedMs: 0,
+        timerNeverStarted: false,
+        pauseReason: null,
+        zeroDurationOverrideReason: '',
+        notes: '',
+        photoAttached: false,
+        photoTakeCount: 0,
+        photoCapturedAt: null
+      },
+      {
+        id: 'JOB-218',
+        priority: 'Routine',
+        status: 'Open',
+        building: 'Building C',
+        floor: 'Ground',
+        ward: 'Radiology Waiting',
+        bed: 'N/A',
+        reportedTime: '09:20',
+        reportedBy: 'Radiographer H. Mansoor (Ext. 6110)',
+        assetTag: 'FD-MAG-C02',
+        equipmentModel: 'Geze TS 5000 Electro-Magnetic Hold-Open Closer',
+        permitRequired: 'Fire Alarm Loop Notification (Estates Desk)',
+        faultDescription: 'Automatic double-leaf corridor fire door magnetic hold-open latch failing to engage on right leaf. Armature plate misaligned after trolley impact; realign keeper and verify release on fire alarm test.',
+        safetyNotes: 'Verify fire alarm loop is in normal state with Estates Control before testing latch release.',
+        safetyCheckLabel: 'Confirm: Fire alarm loop confirmed normal with Estates Control',
+        pinX: 270,
+        pinY: 78,
+        timerState: 'idle',
+        startTimestamp: null,
+        totalPausedMs: 0,
+        pauseStartedAt: null,
+        finalElapsedMs: 0,
+        timerNeverStarted: false,
+        pauseReason: null,
+        zeroDurationOverrideReason: '',
+        notes: '',
+        photoAttached: false,
+        photoTakeCount: 0,
+        photoCapturedAt: null
+      },
+      {
+        id: 'JOB-221',
+        priority: 'Routine',
+        status: 'In Progress',
+        building: 'Building B',
+        floor: 'Floor 4',
+        ward: 'Ward 4A',
+        bed: 'Bed 11',
+        reportedTime: '07:50',
+        reportedBy: 'HCA R. Morales (Ext. 5411)',
+        assetTag: 'TMV3-4A11',
+        equipmentModel: 'Horne Optitherm Thermostatic Clinical Tap',
+        permitRequired: 'Water Hygiene / Legionella Flush Log',
+        faultDescription: 'Thermostatic mixing valve delivering lukewarm water (31°C) at clinical handwash basin. Descale inlet strainers, recalibrate TMV3 cartridge to 39–41°C, and log thermal flush.',
+        safetyNotes: 'Isolate hot and cold supply stops under basin; test outlet temperature (<41°C) before handover.',
+        safetyCheckLabel: 'Confirm: Hot & cold under-basin isolation valves closed',
+        pinX: 112,
+        pinY: 84,
+        timerState: 'paused',
+        startTimestamp: Date.now() - (14 * 60 + 32) * 1000 - 45000,
+        totalPausedMs: 0,
+        pauseStartedAt: Date.now() - 45000,
+        finalElapsedMs: 0,
+        timerNeverStarted: false,
+        pauseReason: 'Collecting parts',
+        zeroDurationOverrideReason: '',
+        notes: '',
+        photoAttached: false,
+        photoTakeCount: 0,
+        photoCapturedAt: null
+      },
+      {
+        id: 'JOB-224',
+        priority: 'Routine',
+        status: 'Open',
+        building: 'Building C',
+        floor: 'Floor 1',
+        ward: 'Outpatients Clinic 3',
+        bed: 'Exam Room 2',
+        reportedTime: '09:40',
+        reportedBy: 'Clinic Sister N. Vance (Ext. 6302)',
+        assetTag: 'SAN-DISP-C103',
+        equipmentModel: 'Deb Stoko 1L Wall-Mounted Sanitiser Dispenser',
+        permitRequired: 'Standard Wall-Scan Clearance',
+        faultDescription: 'Wall-mounted alcohol gel sanitiser dispenser backplate loose on plasterboard partition beside clinical washbasin. Re-anchor with heavy-duty cavity fixings and verify drip tray clearance.',
+        safetyNotes: 'Check behind wall cavity for concealed conduit/pipework before drilling.',
+        safetyCheckLabel: 'Confirm: Partition scanned clear of concealed cables & pipework',
+        pinX: 240,
+        pinY: 44,
+        timerState: 'idle',
+        startTimestamp: null,
+        totalPausedMs: 0,
+        pauseStartedAt: null,
+        finalElapsedMs: 0,
+        timerNeverStarted: false,
+        pauseReason: null,
+        zeroDurationOverrideReason: '',
+        notes: '',
+        photoAttached: false,
+        photoTakeCount: 0,
+        photoCapturedAt: null
+      }
+    ];
+
+    let passwordMaskTimer = null;
+    let passwordCountdownInterval = null;
+    let isLoggingIn = false;
+
+    // 10-second Undo countdown handles (Overlay 3 / State 10)
+    let undoCountdownInterval = null;
+    let undoExpiresAt = null;
+    const UNDO_DURATION_MS = 10000;
+
+    // =========================================================
+    // NAVIGATION & OVERLAY CONTROLLERS
+    // =========================================================
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(screen => {
+        screen.classList.remove('active');
+      });
+      const target = document.getElementById(id);
+      if (target) {
+        target.classList.add('active');
+      }
+    }
+
+    function showOverlay(id) {
+      const target = document.getElementById(id);
+      if (target) {
+        target.classList.add('visible');
+      }
+    }
+
+    function hideOverlay(id) {
+      const target = document.getElementById(id);
+      if (target) {
+        target.classList.remove('visible');
+      }
+    }
+
+    function hideAllOverlays() {
+      stopUndoCountdown();
+      document.querySelectorAll('.overlay').forEach(ov => ov.classList.remove('visible'));
+    }
+
+    // =========================================================
+    // SCREEN 1 LOGIC: LOGIN, SWITCH USER, 3s AUTO-MASK, DEBOUNCE
+    // =========================================================
+    function handleLoginSwitchUser() {
+      state.previousSessionUser = null;
+      const bar = document.getElementById('login-session-bar');
+      const text = document.getElementById('login-session-text');
+      const btn = document.getElementById('btn-login-switch-user');
+
+      bar.classList.add('cleared');
+      text.innerHTML = '<span class="warning-icon-box">&#10003;</span><span>Previous session signed out — Enter your technician credentials below</span>';
+      btn.style.display = 'none';
+
+      const userInput = document.getElementById('input-username');
+      userInput.value = '';
+      userInput.focus();
+    }
+
+    function maskPasswordImmediately() {
+      if (passwordMaskTimer) {
+        clearTimeout(passwordMaskTimer);
+        passwordMaskTimer = null;
+      }
+      if (passwordCountdownInterval) {
+        clearInterval(passwordCountdownInterval);
+        passwordCountdownInterval = null;
+      }
+      const pwInput = document.getElementById('input-password');
+      const toggleBtn = document.getElementById('btn-toggle-pw');
+      pwInput.type = 'password';
+      toggleBtn.classList.remove('revealed');
+      toggleBtn.innerHTML = '&#128065; Show';
+    }
+
+    function togglePasswordVisibility() {
+      const pwInput = document.getElementById('input-password');
+      const toggleBtn = document.getElementById('btn-toggle-pw');
+
+      if (pwInput.type === 'text') {
+        maskPasswordImmediately();
+        return;
+      }
+
+      pwInput.type = 'text';
+      toggleBtn.classList.add('revealed');
+      let remaining = 3;
+      toggleBtn.textContent = `Hide (${remaining}s)`;
+
+      passwordCountdownInterval = setInterval(() => {
+        remaining -= 1;
+        if (remaining > 0) {
+          toggleBtn.textContent = `Hide (${remaining}s)`;
+        }
+      }, 1000);
+
+      passwordMaskTimer = setTimeout(() => {
+        maskPasswordImmediately();
+      }, 3000);
+    }
+
+    function parseTechnicianIdentity(rawUsername) {
+      const clean = rawUsername.trim();
+      if (!clean || clean.toLowerCase().startsWith('j.mason')) {
+        return { name: 'J. Mason', id: 'Tech #104', initials: 'JM' };
+      }
+      const localPart = clean.split('@')[0];
+      const parts = localPart.split(/[._-]+/).filter(Boolean);
+      const formattedName = parts
+        .map(p => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())
+        .join('. ');
+      const initials = parts
+        .slice(0, 2)
+        .map(p => p.charAt(0).toUpperCase())
+        .join('') || 'TM';
+      return { name: formattedName || 'Technician', id: 'Tech #104', initials };
+    }
+
+    function handleLoginSubmit(event) {
+      event.preventDefault();
+      if (isLoggingIn) return;
+
+      const usernameVal = document.getElementById('input-username').value.trim();
+      const passwordVal = document.getElementById('input-password').value.trim();
+      const errBox = document.getElementById('login-error-msg');
+
+      maskPasswordImmediately();
+
+      if (!usernameVal || !passwordVal) {
+        errBox.classList.add('visible');
+        return;
+      }
+      errBox.classList.remove('visible');
+
+      isLoggingIn = true;
+      const submitBtn = document.getElementById('btn-login-submit');
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="spinner"></span> Signing in...';
+
+      setTimeout(() => {
+        const userObj = parseTechnicianIdentity(usernameVal);
+        state.currentUser = userObj;
+        state.previousSessionUser = `${userObj.name} (${userObj.id})`;
+        state.loginToastVisible = true;
+
+        ['header-avatar', 's3-avatar', 's5-avatar', 's8-avatar'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = userObj.initials;
+        });
+        ['header-user-name', 's3-user-name', 's5-user-name', 's8-user-name'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = userObj.name;
+        });
+        document.getElementById('header-user-id').textContent = `${userObj.id} • Estates & Medical Gas`;
+        document.getElementById('s3-user-id').textContent = userObj.id;
+        document.getElementById('s5-user-id').textContent = userObj.id;
+        document.getElementById('s8-user-id').textContent = userObj.id;
+
+        const toastBanner = document.getElementById('joblist-login-toast');
+        toastBanner.classList.remove('hidden', 'undo-restored');
+        document.getElementById('joblist-toast-icon').innerHTML = '&#10003;';
+        document.getElementById('btn-reopen-undone').style.display = 'none';
+        document.getElementById('joblist-login-toast-text').textContent =
+          `Signed in as ${userObj.name} (${userObj.id}) — Active shift session verified.`;
+
+        isLoggingIn = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'LOG IN';
+
+        showScreen('s2-joblist');
+        renderJobList();
+      }, 450);
+    }
+
+    function handleSignOutToLogin() {
+      hideAllOverlays();
+      const bar = document.getElementById('login-session-bar');
+      const text = document.getElementById('login-session-text');
+      const btn = document.getElementById('btn-login-switch-user');
+
+      bar.classList.remove('cleared');
+      const signedName = state.currentUser ? `${state.currentUser.name} (${state.currentUser.id})` : 'A. Hassan (Tech #089)';
+      text.innerHTML = `<span class="warning-icon-box">!</span><span>Currently signed in: <strong>${signedName}</strong> — Verify your identity before starting a shift</span>`;
+      btn.style.display = 'inline-flex';
+      state.currentUser = null;
+      showScreen('s1-login');
+    }
+
+    // =========================================================
+    // SCREEN 2 LOGIC: FILTERING, PRIORITY PINNING, CARD RENDER
+    // =========================================================
+    function dismissLoginToast() {
+      state.loginToastVisible = false;
+      document.getElementById('joblist-login-toast').classList.add('hidden');
+    }
+
+    function setJobFilter(filterName) {
+      state.activeFilter = filterName;
+      state.jobListScrollTop = 0;
+      document.querySelectorAll('.filter-chip').forEach(chip => {
+        chip.classList.toggle('active', chip.dataset.filter === filterName);
+      });
+      renderJobList();
+    }
+
+    function renderJobList() {
+      const container = document.getElementById('joblist-container');
+      const urgentCount = jobs.filter(j => j.priority === 'Urgent').length;
+      const routineCount = jobs.filter(j => j.priority === 'Routine').length;
+
+      document.querySelector('[data-filter="All"]').textContent = `All (${jobs.length})`;
+      document.querySelector('[data-filter="Urgent"]').innerHTML = `&#9888; Urgent (${urgentCount})`;
+      document.querySelector('[data-filter="Routine"]').innerHTML = `&#9679; Routine (${routineCount})`;
+
+      const filtered = jobs.filter(job => {
+        if (state.activeFilter === 'All') return true;
+        return job.priority === state.activeFilter;
+      });
+
+      const priorityWeight = { Urgent: 0, Routine: 1 };
+      const sorted = [...filtered].sort((a, b) => priorityWeight[a.priority] - priorityWeight[b.priority]);
+
+      container.innerHTML = sorted.map(job => {
+        const isUrgent = job.priority === 'Urgent';
+        const cardClass = isUrgent ? 'priority-urgent' : 'priority-routine';
+        const badgeClass = isUrgent ? 'urgent' : 'routine';
+        const badgeIcon = isUrgent ? '&#9888;' : '&#9679;';
+        const bedText = job.bed && job.bed !== 'N/A' ? ` &mdash; ${job.bed}` : '';
+        const shortDesc = job.faultDescription.split('.')[0] + '.';
+
+        let statusClass = '';
+        if (job.status === 'In Progress') statusClass = 'in-progress';
+        if (job.status === 'Completed') statusClass = 'completed';
+
+        return `
+          <button type="button" class="job-card ${cardClass}" onclick="selectJob('${job.id}')">
+            <div class="job-card-main">
+              <div class="job-card-top">
+                <span class="priority-badge ${badgeClass}">${badgeIcon} ${job.priority}</span>
+                <span class="job-id-tag">${job.id}</span>
+                <span class="job-fault-title">${shortDesc}</span>
+              </div>
+              <div class="job-card-bottom">
+                <span><strong>Location:</strong> ${job.building} &bull; ${job.floor} &bull; ${job.ward}${bedText}</span>
+                <span><strong>Reported:</strong> ${job.reportedTime}</span>
+                <span class="status-pill ${statusClass}">Status: ${job.status}</span>
+              </div>
+            </div>
+            <span class="job-card-chevron" aria-hidden="true">&rsaquo;</span>
+          </button>
+        `;
+      }).join('');
+
+      container.scrollTop = state.jobListScrollTop;
+    }
+
+    function loadJobIntoState(job) {
+      state.selectedJobId = job.id;
+      state.timerState = job.timerState || 'idle';
+      state.startTimestamp = job.startTimestamp || null;
+      state.totalPausedMs = job.totalPausedMs || 0;
+      state.pauseStartedAt = job.pauseStartedAt || null;
+      state.finalElapsedMs = job.finalElapsedMs || 0;
+      state.timerNeverStarted = Boolean(job.timerNeverStarted);
+      state.pauseReason = job.pauseReason || null;
+      state.zeroDurationOverrideReason = job.zeroDurationOverrideReason || '';
+      state.notes = job.notes || '';
+      state.photoAttached = Boolean(job.photoAttached);
+      state.photoTakeCount = job.photoTakeCount || 0;
+      state.photoCapturedAt = job.photoCapturedAt || null;
+    }
+
+    function selectJob(jobId) {
+      // Commit & close non-blocking undo toast if user moves straight onto another job
+      commitAndDismissUndoToast();
+      const container = document.getElementById('joblist-container');
+      state.jobListScrollTop = container.scrollTop;
+      state.activeDetailsTab = 'fault';
+
+      // Strict Option 1: Reset safety acknowledgement on every entry
+      state.safetyAcknowledged = false;
+
+      const job = jobs.find(j => j.id === jobId) || jobs[0];
+      loadJobIntoState(job);
+
+      renderJobDetails(job);
+      showScreen('s3-details');
+    }
+
+    function returnToJobList() {
+      showScreen('s2-joblist');
+      renderJobList();
+    }
+
+    // =========================================================
+    // SCREEN 3 LOGIC: LOCATION HEADER, MINI MAP, SAFETY GATE
+    // =========================================================
+    function switchDetailsTab(tabName) {
+      state.activeDetailsTab = tabName;
+      const isFault = tabName === 'fault';
+
+      document.getElementById('tab-btn-fault').classList.toggle('active', isFault);
+      document.getElementById('tab-btn-fault').setAttribute('aria-selected', isFault ? 'true' : 'false');
+
+      document.getElementById('tab-btn-info').classList.toggle('active', !isFault);
+      document.getElementById('tab-btn-info').setAttribute('aria-selected', !isFault ? 'true' : 'false');
+
+      document.getElementById('tab-panel-fault').classList.toggle('active', isFault);
+      document.getElementById('tab-panel-info').classList.toggle('active', !isFault);
+    }
+
+    function buildMiniFloorMapSVG(job) {
+      const targetLabel = job.bed && job.bed !== 'N/A' ? `${job.ward} (${job.bed})` : job.ward;
+      return `
+        <svg viewBox="0 0 340 120" width="100%" height="114" aria-label="Collapsed hospital ward schematic">
+          <rect x="8" y="8" width="324" height="104" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="2" />
+          <rect x="12" y="52" width="316" height="18" fill="#e2e8f0" />
+          <text x="170" y="64" font-size="9" font-weight="700" fill="#475569" text-anchor="middle">${job.floor.toUpperCase()} MAIN CORRIDOR</text>
+          <rect x="18" y="14" width="90" height="34" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+          <rect x="118" y="14" width="90" height="34" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+          <rect x="218" y="14" width="104" height="34" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+          <rect x="18" y="74" width="138" height="32" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+          <rect x="168" y="74" width="154" height="32" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+
+          <circle cx="42" cy="61" r="6" fill="#0284c7" stroke="#ffffff" stroke-width="2" />
+          <text x="53" y="64" font-size="9" font-weight="800" fill="#0c4a6e">You</text>
+
+          <line x1="48" y1="61" x2="${job.pinX}" y2="61" stroke="#0284c7" stroke-width="2" stroke-dasharray="4 3" />
+          <line x1="${job.pinX}" y1="61" x2="${job.pinX}" y2="${job.pinY}" stroke="#0284c7" stroke-width="2" stroke-dasharray="4 3" />
+
+          <circle cx="${job.pinX}" cy="${job.pinY}" r="9" fill="rgba(220, 38, 38, 0.22)" />
+          <circle cx="${job.pinX}" cy="${job.pinY}" r="5.5" fill="#dc2626" stroke="#ffffff" stroke-width="1.5" />
+          <rect x="${Math.min(job.pinX - 38, 218)}" y="${job.pinY > 60 ? job.pinY - 22 : job.pinY + 8}" width="108" height="15" rx="3" fill="#991b1b" />
+          <text x="${Math.min(job.pinX + 16, 272)}" y="${job.pinY > 60 ? job.pinY - 12 : job.pinY + 18}" font-size="8.5" font-weight="800" fill="#ffffff" text-anchor="middle">${targetLabel}</text>
+        </svg>
+      `;
+    }
+
+    function buildFullFloorMapSVG(job) {
+      const targetLabel = job.bed && job.bed !== 'N/A' ? `${job.ward} (${job.bed})` : job.ward;
+
+      // Determine active target room zone from job coordinates (matches mini-map geometry)
+      let activeZone = 'corridor';
+      if (job.pinY < 50 && job.pinX < 115) activeZone = 'r1';
+      else if (job.pinY < 50 && job.pinX >= 115 && job.pinX < 215) activeZone = 'r2';
+      else if (job.pinY < 50 && job.pinX >= 215) activeZone = 'r3';
+      else if (job.pinY > 72 && job.pinX < 162) activeZone = 'r4';
+      else if (job.pinY > 72 && job.pinX >= 162) activeZone = 'r5';
+
+      // Scale mini-map pin (340x120) cleanly onto full-screen blueprint (1160x470)
+      const tx = Math.round((job.pinX / 340) * 1160);
+      const ty = Math.round((job.pinY / 120) * 470);
+      const youX = 112;
+      const youY = 235;
+
+      const roomStyle = (zoneId) => {
+        if (activeZone === zoneId) {
+          return 'fill="#fef2f2" stroke="#dc2626" stroke-width="5"';
+        }
+        return 'fill="#ffffff" stroke="#475569" stroke-width="3.5"';
+      };
+
+      const r1Label = activeZone === 'r1' ? job.ward.toUpperCase() : 'CLINICAL BAY WEST';
+      const r2Label = activeZone === 'r2' ? job.ward.toUpperCase() : 'NURSES STATION & UTILITY';
+      const r3Label = activeZone === 'r3' ? job.ward.toUpperCase() : 'WARD BAY EAST';
+      const r4Label = activeZone === 'r4' ? job.ward.toUpperCase() : 'PATIENT WING SOUTH-WEST';
+      const r5Label = activeZone === 'r5' ? job.ward.toUpperCase() : 'RECOVERY / TREATMENT WING';
+
+      // Keep target callout pill comfortably inside SVG bounds
+      const pillW = Math.max(210, (job.id.length + targetLabel.length + 4) * 10);
+      const pillX = Math.max(36, Math.min(tx - Math.round(pillW / 2), 1124 - pillW));
+      const pillY = ty > 235 ? ty - 62 : ty + 24;
+
+      // Corridor highlight zone if target is in main corridor (e.g. JOB-215)
+      const corridorHighlight = activeZone === 'corridor'
+        ? `<rect x="${tx - 95}" y="200" width="190" height="70" rx="8" fill="rgba(220, 38, 38, 0.14)" stroke="#dc2626" stroke-width="4" stroke-dasharray="10 6" />`
+        : '';
+
+      return `
+        <svg viewBox="0 0 1160 470" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-label="Full-screen hospital floor schematic for ${job.building} ${job.floor}">
+          <defs>
+            <pattern id="blueprintGrid" width="28" height="28" patternUnits="userSpaceOnUse">
+              <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#e2e8f0" stroke-width="1" />
+            </pattern>
+          </defs>
+
+          <!-- Outer architectural shell -->
+          <rect x="14" y="14" width="1132" height="442" rx="12" fill="url(#blueprintGrid)" stroke="#1e293b" stroke-width="6" />
+
+          <!-- Central main hospital corridor -->
+          <rect x="20" y="192" width="1120" height="86" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
+          <text x="640" y="241" font-size="18" font-weight="800" letter-spacing="2" fill="#475569" text-anchor="middle">${job.building.toUpperCase()} &bull; ${job.floor.toUpperCase()} MAIN CORRIDOR</text>
+
+          <!-- Lift Lobby & Stairwell origin zone -->
+          <rect x="24" y="196" width="166" height="78" rx="6" fill="#dbeafe" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="6 4" />
+          <text x="107" y="214" font-size="12" font-weight="800" fill="#0c4a6e" text-anchor="middle">MAIN LIFT LOBBY</text>
+
+          <!-- Top Row Rooms (R1, R2, R3) -->
+          <rect x="38" y="32" width="324" height="148" rx="6" ${roomStyle('r1')} />
+          <text x="200" y="64" font-size="15" font-weight="800" fill="${activeZone === 'r1' ? '#991b1b' : '#334155'}" text-anchor="middle">${r1Label}</text>
+          <!-- Doorway R1 -->
+          <line x1="230" y1="180" x2="278" y2="180" stroke="#f8fafc" stroke-width="6" />
+          <path d="M 230 180 A 48 48 0 0 1 278 132" fill="none" stroke="#64748b" stroke-width="2.5" stroke-dasharray="4 3" />
+
+          <rect x="384" y="32" width="320" height="148" rx="6" ${roomStyle('r2')} />
+          <text x="544" y="64" font-size="15" font-weight="800" fill="${activeZone === 'r2' ? '#991b1b' : '#334155'}" text-anchor="middle">${r2Label}</text>
+          <rect x="466" y="88" width="156" height="34" rx="6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
+          <text x="544" y="110" font-size="12" font-weight="700" fill="#475569" text-anchor="middle">AVSU / Riser Panel</text>
+          <!-- Doorway R2 -->
+          <line x1="520" y1="180" x2="568" y2="180" stroke="#f8fafc" stroke-width="6" />
+
+          <rect x="726" y="32" width="396" height="148" rx="6" ${roomStyle('r3')} />
+          <text x="924" y="64" font-size="15" font-weight="800" fill="${activeZone === 'r3' ? '#991b1b' : '#334155'}" text-anchor="middle">${r3Label}</text>
+          <!-- Doorway R3 -->
+          <line x1="852" y1="180" x2="900" y2="180" stroke="#f8fafc" stroke-width="6" />
+          <path d="M 852 180 A 48 48 0 0 1 900 132" fill="none" stroke="#64748b" stroke-width="2.5" stroke-dasharray="4 3" />
+
+          <!-- Bottom Row Rooms (R4, R5) -->
+          <rect x="38" y="290" width="474" height="148" rx="6" ${roomStyle('r4')} />
+          <text x="275" y="416" font-size="15" font-weight="800" fill="${activeZone === 'r4' ? '#991b1b' : '#334155'}" text-anchor="middle">${r4Label}</text>
+          <!-- Doorway R4 -->
+          <line x1="340" y1="290" x2="388" y2="290" stroke="#f8fafc" stroke-width="6" />
+          <path d="M 340 290 A 48 48 0 0 0 388 338" fill="none" stroke="#64748b" stroke-width="2.5" stroke-dasharray="4 3" />
+
+          <rect x="534" y="290" width="588" height="148" rx="6" ${roomStyle('r5')} />
+          <text x="828" y="416" font-size="15" font-weight="800" fill="${activeZone === 'r5' ? '#991b1b' : '#334155'}" text-anchor="middle">${r5Label}</text>
+          <!-- Doorway R5 -->
+          <line x1="744" y1="290" x2="792" y2="290" stroke="#f8fafc" stroke-width="6" />
+          <path d="M 744 290 A 48 48 0 0 0 792 338" fill="none" stroke="#64748b" stroke-width="2.5" stroke-dasharray="4 3" />
+
+          ${corridorHighlight}
+
+          <!-- Dashed Walking Route from Lift Lobby to Fault Location -->
+          <polyline
+            points="${youX + 20},${youY} ${tx},${youY} ${tx},${ty}"
+            fill="none"
+            stroke="#0284c7"
+            stroke-width="5.5"
+            stroke-dasharray="14 9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+
+          <!-- Technician Origin Pin: You are here -->
+          <circle cx="${youX}" cy="${youY}" r="22" fill="rgba(2, 132, 199, 0.2)" />
+          <circle cx="${youX}" cy="${youY}" r="12" fill="#0284c7" stroke="#ffffff" stroke-width="3.5" />
+          <rect x="40" y="253" width="134" height="24" rx="6" fill="#0c4a6e" />
+          <text x="107" y="269" font-size="13" font-weight="800" fill="#ffffff" text-anchor="middle">You are here</text>
+
+          <!-- Target Fault Pin [!] -->
+          <circle cx="${tx}" cy="${ty}" r="26" fill="rgba(220, 38, 38, 0.22)" />
+          <circle cx="${tx}" cy="${ty}" r="16" fill="#dc2626" stroke="#ffffff" stroke-width="3.5" />
+          <text x="${tx}" y="${ty + 6}" font-size="18" font-weight="900" fill="#ffffff" text-anchor="middle">!</text>
+
+          <!-- Target Callout Badge -->
+          <rect x="${pillX}" y="${pillY}" width="${pillW}" height="34" rx="8" fill="#991b1b" stroke="#ffffff" stroke-width="2.5" />
+          <text x="${pillX + Math.round(pillW / 2)}" y="${pillY + 22}" font-size="14" font-weight="800" fill="#ffffff" text-anchor="middle">${job.id}: ${targetLabel}</text>
+        </svg>
+      `;
+    }
+
+    function updateSafetyGateUI(job) {
+      const checkbox = document.getElementById('s3-safety-checkbox');
+      const row = document.getElementById('s3-safety-row');
+      const startBtn = document.getElementById('btn-s3-start-timer');
+
+      checkbox.checked = state.safetyAcknowledged;
+      row.classList.toggle('checked', state.safetyAcknowledged);
+
+      if (state.safetyAcknowledged) {
+        startBtn.disabled = false;
+        if (job.timerState === 'paused') {
+          startBtn.innerHTML = '&#9654; Return to Paused Job Timer';
+        } else if (job.timerState === 'running') {
+          startBtn.innerHTML = '&#9654; Return to Running Job Timer';
+        } else if (job.timerState === 'stopped') {
+          startBtn.innerHTML = '&#9654; Open Job Timer (Stopped)';
+        } else {
+          startBtn.innerHTML = '&#9654; Start Timer &amp; Begin Work';
+        }
+      } else {
+        startBtn.disabled = true;
+        startBtn.innerHTML = '&#128274; Start Timer (Confirm Safety Isolation Above to Unlock)';
+      }
+    }
+
+    function toggleSafetyAcknowledgement(isChecked) {
+      state.safetyAcknowledged = isChecked;
+      const job = jobs.find(j => j.id === state.selectedJobId);
+      if (job) {
+        updateSafetyGateUI(job);
+      }
+    }
+
+    function renderJobDetails(job) {
+      switchDetailsTab('fault');
+
+      document.getElementById('s3-header-job').textContent = `${job.id} — ${job.priority} Priority`;
+      const bedSegment = job.bed && job.bed !== 'N/A'
+        ? `<span class="breadcrumb-sep">|</span><span>${job.bed.toUpperCase()}</span>`
+        : '';
+      const breadcrumbHTML = `
+        <span>${job.building.toUpperCase()}</span>
+        <span class="breadcrumb-sep">|</span>
+        <span>${job.floor.toUpperCase()}</span>
+        <span class="breadcrumb-sep">|</span>
+        <span>${job.ward.toUpperCase()}</span>
+        ${bedSegment}
+      `;
+      document.getElementById('s3-breadcrumb').innerHTML = breadcrumbHTML;
+      document.getElementById('s5-breadcrumb').innerHTML = breadcrumbHTML;
+      document.getElementById('s3-zone-tag').textContent = `Asset: ${job.assetTag}`;
+
+      const isUrgent = job.priority === 'Urgent';
+      const badgeClass = isUrgent ? 'urgent' : 'routine';
+      const badgeIcon = isUrgent ? '&#9888;' : '&#9679;';
+      let statusClass = '';
+      if (job.status === 'In Progress') statusClass = 'in-progress';
+      if (job.status === 'Completed') statusClass = 'completed';
+
+      document.getElementById('s3-fault-badges').innerHTML = `
+        <span class="priority-badge ${badgeClass}">${badgeIcon} ${job.priority}</span>
+        <span class="job-id-tag">${job.id}</span>
+        <span class="status-pill ${statusClass}">Status: ${job.status}</span>
+      `;
+      const descEl = document.getElementById('s3-fault-desc');
+      descEl.textContent = job.faultDescription;
+      descEl.scrollTop = 0;
+
+      document.getElementById('s3-fault-submeta').innerHTML = `
+        <span><strong>Reported:</strong> ${job.reportedTime}</span>
+        <span><strong>By:</strong> ${job.reportedBy}</span>
+      `;
+
+      document.getElementById('s3-map-ward-badge').textContent = `${job.floor} • ${job.ward}`;
+      document.getElementById('s3-mini-map-container').innerHTML = buildMiniFloorMapSVG(job);
+
+      document.getElementById('s3-safety-banner-text').textContent = job.safetyNotes;
+      document.getElementById('s3-safety-checkbox-label').textContent = job.safetyCheckLabel;
+
+      updateSafetyGateUI(job);
+
+      document.getElementById('s3-info-grid').innerHTML = `
+        <div class="info-spec-card">
+          <h3>Equipment &amp; Model Specification</h3>
+          <p>${job.equipmentModel}<br><span style="color:#475569; font-size:15px;">Asset Tag: ${job.assetTag}</span></p>
+        </div>
+        <div class="info-spec-card">
+          <h3>Clinical Ward Contact</h3>
+          <p>${job.reportedBy}<br><span style="color:#475569; font-size:15px;">Reported at ${job.reportedTime} &bull; ${job.building}, ${job.floor}</span></p>
+        </div>
+        <div class="info-spec-card">
+          <h3>Mandatory Permit &amp; Isolation Protocol</h3>
+          <p>${job.permitRequired}<br><span style="color:#991b1b; font-size:15px;">${job.safetyNotes}</span></p>
+        </div>
+        <div class="info-spec-card">
+          <h3>Recent Maintenance Log</h3>
+          <p>Last Planned Preventive Maintenance (PPM): 14 Oct 2026 — Passed functional pressure &amp; safety check.</p>
+        </div>
+      `;
+
+      const locString = `${job.building} &bull; ${job.floor} &bull; ${job.ward}${job.bed !== 'N/A' ? ' - ' + job.bed : ''}`;
+      document.getElementById('s4-map-title').innerHTML = locString;
+      document.getElementById('s4-breadcrumb').innerHTML = breadcrumbHTML;
+      document.getElementById('s4-asset-tag').textContent = `Asset: ${job.assetTag}`;
+      document.getElementById('s4-full-map-container').innerHTML = buildFullFloorMapSVG(job);
+      const walkMeters = Math.max(10, Math.round(((job.pinX - 42) + Math.abs(job.pinY - 61)) * 0.12));
+      document.getElementById('s4-distance-pill').textContent = `Est. Walk: ~${walkMeters}m via ${job.floor} Main Corridor`;
+      document.getElementById('s5-job-banner').innerHTML = `${job.id} &bull; ${job.ward}${job.bed !== 'N/A' ? ' - ' + job.bed : ''}`;
+      document.getElementById('s5-ticket-ref').textContent = `${job.id} (${job.priority})`;
+      document.getElementById('s8-job-banner').innerHTML = `${job.id} &bull; ${job.ward}${job.bed !== 'N/A' ? ' - ' + job.bed : ''}`;
+      document.getElementById('pause-modal-job-ref').textContent = `${job.id} (${job.ward})`;
+    }
+
+    // =========================================================
+    // SCREEN 5 / STATE 7: TIMESTAMP-BASED TIMER ENGINE (Date.now)
+    // =========================================================
+    function syncJobTimerStateToRecord() {
+      const job = jobs.find(j => j.id === state.selectedJobId);
+      if (!job) return;
+      job.timerState = state.timerState;
+      job.startTimestamp = state.startTimestamp;
+      job.totalPausedMs = state.totalPausedMs;
+      job.pauseStartedAt = state.pauseStartedAt;
+      job.finalElapsedMs = state.finalElapsedMs;
+      job.timerNeverStarted = state.timerNeverStarted;
+      job.pauseReason = state.pauseReason;
+      job.zeroDurationOverrideReason = state.zeroDurationOverrideReason;
+      job.notes = state.notes;
+      job.photoAttached = state.photoAttached;
+      job.photoTakeCount = state.photoTakeCount;
+      job.photoCapturedAt = state.photoCapturedAt;
+    }
+
+    function getElapsedActiveMs() {
+      if (state.timerState === 'stopped') {
+        return state.finalElapsedMs || 0;
+      }
+      if (state.timerState === 'idle' || !state.startTimestamp) {
+        return 0;
+      }
+      if (state.timerState === 'paused' && state.pauseStartedAt) {
+        return Math.max(0, state.pauseStartedAt - state.startTimestamp - state.totalPausedMs);
+      }
+      return Math.max(0, Date.now() - state.startTimestamp - state.totalPausedMs);
+    }
+
+    function getCurrentPauseDurationMs() {
+      if (state.timerState === 'paused' && state.pauseStartedAt) {
+        return Math.max(0, Date.now() - state.pauseStartedAt);
+      }
+      return 0;
+    }
+
+    function formatHHMMSS(totalMs) {
+      const totalSec = Math.floor(totalMs / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
+    }
+
+    function formatMMSS(totalMs) {
+      const totalSec = Math.floor(totalMs / 1000);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatClockTime(epochMs) {
+      if (!epochMs) return '--:--:--';
+      const d = new Date(epochMs);
+      return [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map(v => String(v).padStart(2, '0'))
+        .join(':');
+    }
+
+    function updateTimerTickUI() {
+      const activeMs = getElapsedActiveMs();
+      state.elapsedSeconds = Math.floor(activeMs / 1000);
+
+      const clockEl = document.getElementById('s5-clock-readout');
+      if (clockEl) {
+        clockEl.textContent = formatHHMMSS(activeMs);
+      }
+
+      const startedEl = document.getElementById('s5-started-at');
+      if (startedEl) {
+        startedEl.textContent = formatClockTime(state.startTimestamp);
+      }
+
+      const currentPauseMs = getCurrentPauseDurationMs();
+      const combinedPausedMs = state.totalPausedMs + currentPauseMs;
+      const pausedTotalEl = document.getElementById('s5-paused-total');
+      if (pausedTotalEl) {
+        pausedTotalEl.textContent = formatMMSS(combinedPausedMs);
+      }
+
+      if (state.timerState === 'paused') {
+        const subEl = document.getElementById('s5-paused-sub');
+        const bannerEl = document.getElementById('s5-paused-banner');
+        const currentPauseStr = formatMMSS(currentPauseMs);
+        const totalPauseStr = formatMMSS(combinedPausedMs);
+
+        if (currentPauseMs >= 30000) {
+          bannerEl.classList.add('reminder-pulse');
+          subEl.textContent = `Reminder: Paused for ${currentPauseStr} (Total excluded: ${totalPauseStr}) — Tap Resume Timer when returning to work`;
+        } else {
+          bannerEl.classList.remove('reminder-pulse');
+          subEl.textContent = `Current pause duration: ${currentPauseStr} • Total paused excluded: ${totalPauseStr} • Active work clock frozen`;
+        }
+      }
+    }
+
+    function renderActiveJobScreen() {
+      const stoppedBanner = document.getElementById('s5-stopped-banner');
+      const stoppedBannerText = document.getElementById('s5-stopped-banner-text');
+      const bannerStartBtn = document.getElementById('btn-s5-banner-start');
+      const pausedBanner = document.getElementById('s5-paused-banner');
+      const timerCard = document.getElementById('s5-timer-card');
+      const statusPill = document.getElementById('s5-status-pill');
+      const primaryToggleBtn = document.getElementById('btn-s5-primary-toggle');
+      const stopCompleteBtn = document.getElementById('btn-s5-stop-complete');
+
+      stoppedBanner.classList.add('hidden');
+      pausedBanner.classList.add('hidden');
+      timerCard.classList.remove('is-running', 'is-paused', 'is-stopped');
+
+      if (state.timerState === 'paused') {
+        pausedBanner.classList.remove('hidden');
+        document.getElementById('s5-paused-title').innerHTML =
+          `&#9888; TIMER PAUSED &mdash; Reason: ${state.pauseReason || 'Collecting parts'}`;
+
+        timerCard.classList.add('is-paused');
+        statusPill.className = 'timer-status-pill paused';
+        statusPill.innerHTML = '<span>&#9208; PAUSED &mdash; Active Work Clock Frozen</span>';
+
+        primaryToggleBtn.className = 'btn btn-success btn-timer-action';
+        primaryToggleBtn.innerHTML = '&#9654; Resume Timer';
+        stopCompleteBtn.innerHTML = '&#9632; Stop Timer &amp; Complete Job';
+      } else if (state.timerState === 'running') {
+        timerCard.classList.add('is-running');
+        statusPill.className = 'timer-status-pill running';
+        statusPill.innerHTML = '<span class="live-dot"></span><span>RUNNING &mdash; Logging Active Work</span>';
+
+        primaryToggleBtn.className = 'btn btn-warning btn-timer-action';
+        primaryToggleBtn.innerHTML = '&#9208; Pause Timer';
+        stopCompleteBtn.innerHTML = '&#9632; Stop Timer &amp; Complete Job';
+      } else if (state.timerState === 'stopped') {
+        // Terminal stopped state — frozen duration preserved until explicitly resumed
+        stoppedBanner.classList.remove('hidden');
+        stoppedBannerText.innerHTML =
+          `Timer stopped &amp; locked at <strong>${formatHHMMSS(state.finalElapsedMs || 0)}</strong>. Tap <strong>Resume Timer</strong> to add more time or continue to Complete Job.`;
+        bannerStartBtn.innerHTML = '&#9654; Resume Timer';
+
+        timerCard.classList.add('is-stopped');
+        statusPill.className = 'timer-status-pill stopped';
+        statusPill.innerHTML = '<span>&#9632; STOPPED &mdash; Final Duration Frozen</span>';
+
+        primaryToggleBtn.className = 'btn btn-success btn-timer-action';
+        primaryToggleBtn.innerHTML = '&#9654; Resume Timer';
+        stopCompleteBtn.innerHTML = 'Proceed to Complete Job &rarr;';
+      } else {
+        // Conditional idle state (timer never started)
+        stoppedBanner.classList.remove('hidden');
+        stoppedBannerText.innerHTML =
+          'Safety confirmed — Timer is currently stopped. Tap <strong>Start Timer</strong> to log active work.';
+        bannerStartBtn.innerHTML = '&#9654; Start Timer';
+
+        statusPill.className = 'timer-status-pill idle';
+        statusPill.innerHTML = '<span>&#9632; NOT STARTED &mdash; Awaiting Timer Start</span>';
+
+        primaryToggleBtn.className = 'btn btn-success btn-timer-action';
+        primaryToggleBtn.innerHTML = '&#9654; Start Timer';
+        stopCompleteBtn.innerHTML = '&#9632; Stop Timer &amp; Complete Job';
+      }
+
+      updateTimerTickUI();
+    }
+
+    function startSelectedJob() {
+      if (!state.safetyAcknowledged) return;
+      const job = jobs.find(j => j.id === state.selectedJobId);
+      if (job && job.status === 'Open') {
+        job.status = 'In Progress';
+      }
+
+      if (state.timerState === 'idle') {
+        state.startTimestamp = Date.now();
+        state.totalPausedMs = 0;
+        state.pauseStartedAt = null;
+        state.finalElapsedMs = 0;
+        state.timerNeverStarted = false;
+        state.pauseReason = null;
+        state.timerState = 'running';
+      }
+
+      syncJobTimerStateToRecord();
+      renderActiveJobScreen();
+      showScreen('s5-active');
+    }
+
+    function startOrResumeTimer() {
+      if (state.timerState === 'idle') {
+        state.startTimestamp = Date.now();
+        state.totalPausedMs = 0;
+        state.pauseStartedAt = null;
+        state.finalElapsedMs = 0;
+        state.timerNeverStarted = false;
+        state.pauseReason = null;
+        state.timerState = 'running';
+      } else if (state.timerState === 'stopped') {
+        // Resume seamlessly from previously frozen finalElapsedMs
+        const prevActive = state.finalElapsedMs || 0;
+        state.startTimestamp = Date.now() - prevActive - state.totalPausedMs;
+        state.pauseStartedAt = null;
+        state.timerNeverStarted = false;
+        state.timerState = 'running';
+      } else if (state.timerState === 'paused') {
+        resumeFromPaused();
+        return;
+      }
+      syncJobTimerStateToRecord();
+      renderActiveJobScreen();
+    }
+
+    function handlePrimaryTimerToggle() {
+      if (state.timerState === 'running') {
+        openPauseReasonModal(false);
+      } else if (state.timerState === 'paused') {
+        resumeFromPaused();
+      } else {
+        startOrResumeTimer();
+      }
+    }
+
+    function backToDetailsFromActive() {
+      state.safetyAcknowledged = false;
+      const job = jobs.find(j => j.id === state.selectedJobId) || jobs[0];
+      renderJobDetails(job);
+      showScreen('s3-details');
+    }
+
+    // =========================================================
+    // OVERLAY 1 (STATE 6): PAUSE REASON MODAL LOGIC
+    // =========================================================
+    function openPauseReasonModal(isChangingExistingReason) {
+      state.pendingPauseReason = isChangingExistingReason ? state.pauseReason : null;
+      updatePauseModalSelectionUI();
+      showOverlay('overlay-pause-modal');
+    }
+
+    function selectPauseReasonChip(reason) {
+      state.pendingPauseReason = reason;
+      updatePauseModalSelectionUI();
+    }
+
+    function updatePauseModalSelectionUI() {
+      document.querySelectorAll('.pause-chip-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.reason === state.pendingPauseReason);
+      });
+
+      const confirmBtn = document.getElementById('btn-confirm-pause');
+      if (state.pendingPauseReason) {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = `Confirm Pause — ${state.pendingPauseReason}`;
+      } else {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Confirm Pause (Select a Reason Above)';
+      }
+    }
+
+    function confirmPauseSelection() {
+      if (!state.pendingPauseReason) return;
+
+      if (state.timerState !== 'paused') {
+        state.pauseStartedAt = Date.now();
+      }
+      state.pauseReason = state.pendingPauseReason;
+      state.timerState = 'paused';
+      state.pendingPauseReason = null;
+
+      syncJobTimerStateToRecord();
+      hideOverlay('overlay-pause-modal');
+      renderActiveJobScreen();
+    }
+
+    function resumeFromPaused() {
+      if (state.timerState === 'paused' && state.pauseStartedAt) {
+        state.totalPausedMs += Math.max(0, Date.now() - state.pauseStartedAt);
+      }
+      state.pauseStartedAt = null;
+      state.pauseReason = null;
+      state.timerState = 'running';
+
+      syncJobTimerStateToRecord();
+      renderActiveJobScreen();
+    }
+
+    // =========================================================
+    // STOP TIMER BUG FIX & SCREEN 8: COMPLETE JOB
+    // =========================================================
+    function stopTimerAndProceedToComplete() {
+      if (state.timerState !== 'stopped') {
+        const wasNeverStarted = state.timerState === 'idle' || !state.startTimestamp;
+        state.timerNeverStarted = wasNeverStarted;
+        state.finalElapsedMs = wasNeverStarted ? 0 : getElapsedActiveMs();
+
+        if (state.timerState === 'paused' && state.pauseStartedAt) {
+          state.totalPausedMs += Math.max(0, Date.now() - state.pauseStartedAt);
+          state.pauseStartedAt = null;
+        }
+        state.pauseReason = null;
+        state.timerState = 'stopped';
+        state.elapsedSeconds = Math.floor(state.finalElapsedMs / 1000);
+        syncJobTimerStateToRecord();
+      } else {
+        state.elapsedSeconds = Math.floor((state.finalElapsedMs || 0) / 1000);
+      }
+
+      renderCompleteJobScreen();
+      showScreen('s8-complete');
+    }
+
+    function returnToActiveFromComplete() {
+      syncJobTimerStateToRecord();
+      renderActiveJobScreen();
+      showScreen('s5-active');
+    }
+
+    function buildEvidencePhotoSVG(job) {
+      const takeLabel = state.photoTakeCount > 1 ? `RETAKE #${state.photoTakeCount}` : 'CAPTURE #1';
+      const stampTime = state.photoCapturedAt || formatClockTime(Date.now());
+      const d = new Date();
+      const stampDate = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+      return `
+        <svg viewBox="0 0 420 170" width="100%" height="154" aria-label="Captured hospital maintenance repair evidence photo">
+          <defs>
+            <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#334155" />
+              <stop offset="100%" stop-color="#1e293b" />
+            </linearGradient>
+          </defs>
+          <rect width="420" height="170" fill="url(#wallGrad)" />
+          <!-- Simulated hospital medical manifold / wall panel -->
+          <rect x="48" y="24" width="324" height="106" rx="10" fill="#cbd5e1" stroke="#64748b" stroke-width="3" />
+          <rect x="70" y="42" width="105" height="70" rx="6" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" />
+          <circle cx="122" cy="77" r="22" fill="#e2e8f0" stroke="#0f4761" stroke-width="4" />
+          <circle cx="122" cy="77" r="9" fill="#16a34a" />
+          <text x="122" y="106" font-size="9" font-weight="800" fill="#0f172a" text-anchor="middle">SEAL OK</text>
+
+          <!-- Gauge / asset plate -->
+          <rect x="195" y="42" width="155" height="70" rx="6" fill="#0f172a" stroke="#475569" stroke-width="2" />
+          <text x="272" y="64" font-size="11" font-weight="800" fill="#38bdf8" text-anchor="middle">${job.assetTag}</text>
+          <text x="272" y="83" font-size="10" font-weight="700" fill="#22c55e" text-anchor="middle">POST-REPAIR VERIFIED</text>
+          <text x="272" y="100" font-size="9" font-weight="600" fill="#cbd5e1" text-anchor="middle">${job.ward} • ${job.building}</text>
+
+          <!-- Camera EXIF timestamp watermark bar (5.3.3.2 I2 traceability) -->
+          <rect x="0" y="142" width="420" height="28" fill="rgba(15, 23, 42, 0.9)" />
+          <text x="14" y="160" font-size="11" font-weight="800" fill="#4ade80">${job.id} • ${takeLabel}</text>
+          <text x="406" y="160" font-size="11" font-weight="700" fill="#e2e8f0" text-anchor="end">STAMP: ${stampDate} ${stampTime}</text>
+        </svg>
+      `;
+    }
+
+    function updateCompleteSubmitGate() {
+      const submitBtn = document.getElementById('btn-s8-submit-job');
+      const needsOverride = state.elapsedSeconds === 0;
+
+      if (needsOverride && !state.zeroDurationOverrideReason) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '&#128274; Select 00:00 Duration Override Reason Above to Submit';
+      } else {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = 'Review &amp; Submit Job &rarr;';
+      }
+    }
+
+    function renderCompleteJobScreen() {
+      const job = jobs.find(j => j.id === state.selectedJobId) || jobs[0];
+      const bedText = job.bed && job.bed !== 'N/A' ? ` - ${job.bed}` : '';
+      const shortFault = job.faultDescription.split('.')[0];
+
+      // 5.2.2 / 5.3.3.2 (I2) Pinned Job ID & Location Header
+      document.getElementById('s8-job-banner').innerHTML = `${job.id} &bull; ${job.ward}${bedText}`;
+      document.getElementById('s8-pinned-id').textContent = job.id;
+      document.getElementById('s8-pinned-title').textContent = shortFault.length > 44 ? shortFault.slice(0, 44) + '...' : shortFault;
+      document.getElementById('s8-pinned-location').innerHTML =
+        `${job.building.toUpperCase()} &bull; ${job.floor.toUpperCase()} &bull; ${job.ward.toUpperCase()}${bedText.toUpperCase()}`;
+      document.getElementById('s8-pinned-asset').textContent = `Asset: ${job.assetTag}`;
+
+      // Frozen Duration Readout
+      const finalMs = state.finalElapsedMs || 0;
+      state.elapsedSeconds = Math.floor(finalMs / 1000);
+      document.getElementById('s8-logged-duration').textContent = formatHHMMSS(finalMs);
+      document.getElementById('s8-paused-excluded').textContent = formatMMSS(state.totalPausedMs || 0);
+
+      // 4.1 / 4.2 (A8) 00:00 Duration Override Prompt (Distinguishes idle-never-started vs stopped-at-0)
+      const durationStrip = document.getElementById('s8-duration-strip');
+      const durationPill = document.getElementById('s8-duration-pill');
+      const overridePanel = document.getElementById('s8-zero-override-panel');
+      const overrideTitle = document.getElementById('s8-zero-override-title');
+
+      if (state.elapsedSeconds === 0) {
+        durationStrip.classList.add('zero-warning');
+        durationPill.className = 'timer-status-pill paused';
+        durationPill.innerHTML = '&#9888; 00:00:00 Logged — Override Required';
+        overridePanel.classList.remove('hidden');
+
+        overrideTitle.innerHTML = state.timerNeverStarted
+          ? '&#9888; Timer Was Never Started (00:00:00) — Select Mandatory Override Reason:'
+          : '&#9888; Timer Stopped at 00:00:00 (&lt;1s Logged) — Select Mandatory Override Reason:';
+
+        document.querySelectorAll('.override-chip').forEach(chip => {
+          chip.classList.toggle('selected', chip.dataset.override === state.zeroDurationOverrideReason);
+        });
+      } else {
+        durationStrip.classList.remove('zero-warning');
+        durationPill.className = 'timer-status-pill stopped';
+        durationPill.innerHTML = '&#9632; Timer Stopped &amp; Locked';
+        overridePanel.classList.add('hidden');
+      }
+
+      // Repair Notes
+      const notesEl = document.getElementById('s8-notes-input');
+      notesEl.value = state.notes || '';
+      document.getElementById('s8-notes-char-count').textContent = `${notesEl.value.length} characters entered`;
+      document.getElementById('s8-notes-saved-badge').classList.remove('visible');
+
+      // Photo Attachment Panel (5.3.2 / 5.3.3 A9)
+      renderPhotoAttachmentUI(job);
+
+      // Update Submit Gate
+      updateCompleteSubmitGate();
+    }
+
+    function selectZeroOverrideReason(reason) {
+      state.zeroDurationOverrideReason = reason;
+      syncJobTimerStateToRecord();
+      document.querySelectorAll('.override-chip').forEach(chip => {
+        chip.classList.toggle('selected', chip.dataset.override === reason);
+      });
+      updateCompleteSubmitGate();
+    }
+
+    function handleNotesInput(val) {
+      state.notes = val;
+      document.getElementById('s8-notes-char-count').textContent = `${val.length} characters entered`;
+      document.getElementById('s8-notes-saved-badge').classList.remove('visible');
+      syncJobTimerStateToRecord();
+    }
+
+    function confirmNotesDone() {
+      const notesEl = document.getElementById('s8-notes-input');
+      notesEl.blur();
+      state.notes = notesEl.value.trim();
+      notesEl.value = state.notes;
+      document.getElementById('s8-notes-char-count').textContent = `${state.notes.length} characters entered`;
+      syncJobTimerStateToRecord();
+
+      const badge = document.getElementById('s8-notes-saved-badge');
+      badge.classList.add('visible');
+    }
+
+    function renderPhotoAttachmentUI(job) {
+      const emptyBox = document.getElementById('s8-photo-empty');
+      const attachedBox = document.getElementById('s8-photo-attached');
+
+      if (state.photoAttached) {
+        emptyBox.classList.add('hidden');
+        attachedBox.classList.remove('hidden');
+        document.getElementById('s8-photo-preview-svg').innerHTML = buildEvidencePhotoSVG(job);
+        document.getElementById('s8-photo-badge-text').innerHTML = '&#10003; 1 photo attached';
+        document.getElementById('s8-photo-file-meta').textContent =
+          `IMG_${job.id.replace('-', '')}_T${state.photoTakeCount}.jpg • Auto-attached (${state.photoCapturedAt})`;
+      } else {
+        emptyBox.classList.remove('hidden');
+        attachedBox.classList.add('hidden');
+      }
+    }
+
+    function captureRepairPhoto() {
+      const job = jobs.find(j => j.id === state.selectedJobId) || jobs[0];
+      state.photoAttached = true;
+      state.photoTakeCount = (state.photoTakeCount || 0) + 1;
+      state.photoCapturedAt = formatClockTime(Date.now());
+      syncJobTimerStateToRecord();
+      renderPhotoAttachmentUI(job);
+    }
+
+    function retakeRepairPhoto() {
+      captureRepairPhoto();
+    }
+
+    function removeRepairPhoto() {
+      const job = jobs.find(j => j.id === state.selectedJobId) || jobs[0];
+      state.photoAttached = false;
+      state.photoCapturedAt = null;
+      syncJobTimerStateToRecord();
+      renderPhotoAttachmentUI(job);
+    }
+
+    // =========================================================
+    // OVERLAY 2 (STATE 9): PRE-SUBMIT SUMMARY DIALOG
+    // =========================================================
+    function openSubmitSummaryOverlay() {
+      if (state.elapsedSeconds === 0 && !state.zeroDurationOverrideReason) return;
+
+      const job = jobs.find(j => j.id === state.selectedJobId) || jobs[0];
+      const bedText = job.bed && job.bed !== 'N/A' ? ` - ${job.bed}` : '';
+
+      // Row 1: Job & Location (5.2.2 I2)
+      document.getElementById('s9-val-job').innerHTML =
+        `<strong>${job.id} (${job.priority})</strong> &mdash; ${job.building} &bull; ${job.floor} &bull; ${job.ward}${bedText}<br>` +
+        `<span style="font-size: 14px; color: #475569;">Asset: ${job.assetTag} &bull; ${job.equipmentModel}</span>`;
+
+      // Row 2: Duration (including 00:00 override reason if applicable)
+      const durFormatted = formatHHMMSS(state.finalElapsedMs || 0);
+      const pausedFormatted = formatMMSS(state.totalPausedMs || 0);
+      if (state.elapsedSeconds === 0) {
+        document.getElementById('s9-val-duration').innerHTML =
+          `<span class="summary-flag-amber">&#9888; ${durFormatted} &mdash; Override: ${state.zeroDurationOverrideReason}</span>`;
+      } else {
+        document.getElementById('s9-val-duration').innerHTML =
+          `<strong>${durFormatted}</strong> <span style="font-size: 15px; color: #475569;">(Excluded paused time: ${pausedFormatted})</span>`;
+      }
+
+      // Row 3: Repair Notes Preview
+      const trimmedNotes = (state.notes || '').trim();
+      if (trimmedNotes) {
+        const previewText = trimmedNotes.length > 140 ? trimmedNotes.slice(0, 140) + '...' : trimmedNotes;
+        document.getElementById('s9-val-notes').textContent = previewText;
+      } else {
+        document.getElementById('s9-val-notes').innerHTML =
+          '<span class="summary-flag-amber">&#9888; No repair notes entered</span>';
+      }
+
+      // Row 4: Photo Evidence Status (5.3 A9 explicit missing-photo flag)
+      const photoRowEl = document.getElementById('s9-val-photo');
+      if (state.photoAttached) {
+        photoRowEl.innerHTML =
+          `<span class="summary-flag-green">&#10003; 1 photo attached &mdash; IMG_${job.id.replace('-', '')}_T${state.photoTakeCount}.jpg (${state.photoCapturedAt})</span>`;
+      } else {
+        photoRowEl.innerHTML =
+          '<span class="summary-flag-amber">&#9888; No photo attached &mdash; Tap Cancel &amp; Edit to capture evidence</span>';
+      }
+
+      showOverlay('overlay-submit-summary');
+    }
+
+    // =========================================================
+    // OVERLAY 3 (STATE 10): CONFIRMATION + 10s UNDO BUFFER
+    // =========================================================
+    function stopUndoCountdown() {
+      if (undoCountdownInterval) {
+        clearInterval(undoCountdownInterval);
+        undoCountdownInterval = null;
+      }
+      undoExpiresAt = null;
+    }
+
+    function updateUndoCountdownUI() {
+      if (!undoExpiresAt) return;
+      const remainingMs = Math.max(0, undoExpiresAt - Date.now());
+      const remainingSec = Math.ceil(remainingMs / 1000);
+      const pct = (remainingMs / UNDO_DURATION_MS) * 100;
+
+      const jobRef = state.lastSubmittedJobId || state.selectedJobId;
+      document.getElementById('undo-toast-title').textContent =
+        `${jobRef} Completed (${remainingSec}s...)`;
+      document.getElementById('undo-progress-fill').style.width = `${pct}%`;
+
+      if (remainingMs <= 0) {
+        commitAndDismissUndoToast();
+      }
+    }
+
+    function confirmFinalSubmission() {
+      const job = jobs.find(j => j.id === state.selectedJobId);
+      if (job) {
+        state.lastSubmittedJobId = job.id;
+        state.previousJobStatusBeforeSubmit = job.status === 'Completed' ? 'In Progress' : job.status;
+        job.status = 'Completed';
+      }
+
+      hideOverlay('overlay-submit-summary');
+      dismissLoginToast();
+
+      // Switch to Screen 2 BEFORE rendering so scroll restore works properly
+      showScreen('s2-joblist');
+      renderJobList();
+
+      // Launch 10-second post-submit Undo buffer (5.4.2 / 5.5.2 C1)
+      stopUndoCountdown();
+      undoExpiresAt = Date.now() + UNDO_DURATION_MS;
+      document.getElementById('undo-progress-fill').style.width = '100%';
+      updateUndoCountdownUI();
+      showOverlay('overlay-undo-toast');
+
+      undoCountdownInterval = setInterval(updateUndoCountdownUI, 80);
+    }
+
+    function commitAndDismissUndoToast() {
+      stopUndoCountdown();
+      hideOverlay('overlay-undo-toast');
+    }
+
+    function undoJobSubmission() {
+      stopUndoCountdown();
+      const targetId = state.lastSubmittedJobId || state.selectedJobId;
+      const job = jobs.find(j => j.id === targetId);
+      if (job) {
+        job.status = state.previousJobStatusBeforeSubmit || 'In Progress';
+        loadJobIntoState(job);
+      }
+
+      hideOverlay('overlay-undo-toast');
+      renderJobList();
+
+      // Provide immediate visible confirmation of Undo on Screen 2 + 1-tap return to Screen 8
+      const toastBanner = document.getElementById('joblist-login-toast');
+      toastBanner.classList.remove('hidden');
+      toastBanner.classList.add('undo-restored');
+      document.getElementById('joblist-toast-icon').innerHTML = '&#8630;';
+      document.getElementById('joblist-login-toast-text').textContent =
+        `Submission undone — ${targetId} restored to "${job ? job.status : 'In Progress'}" with notes, photo & timer preserved.`;
+      document.getElementById('btn-reopen-undone').style.display = 'inline-flex';
+    }
+
+    function reopenUndoneCompletion() {
+      const targetId = state.lastSubmittedJobId || state.selectedJobId;
+      const job = jobs.find(j => j.id === targetId) || jobs[0];
+      loadJobIntoState(job);
+      dismissLoginToast();
+      renderCompleteJobScreen();
+      showScreen('s8-complete');
+    }
+
+    // Start 250ms timestamp polling loop (computes purely from Date.now())
+    setInterval(updateTimerTickUI, 250);
+
+    // Initial render
+    renderJobList();
+  </script>
+</body>
+</html>
