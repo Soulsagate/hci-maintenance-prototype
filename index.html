@@ -2665,7 +2665,7 @@
         </div>
 
         <div class="summary-actions-grid">
-          <button type="button" class="btn btn-secondary" style="height: 66px; font-size: 18px;" onclick="hideOverlay('overlay-submit-summary')">
+          <button type="button" class="btn btn-secondary" style="height: 66px; font-size: 18px;" onclick="logEvent('summary-cancel'); hideOverlay('overlay-submit-summary')">
             &larr; Cancel &amp; Edit
           </button>
           <button type="button" class="btn btn-success" style="height: 66px; font-size: 19px;" onclick="confirmFinalSubmission()">
@@ -2733,6 +2733,34 @@
       lastSubmittedJobId: null,
       previousJobStatusBeforeSubmit: null
     };
+
+    // =========================================================
+    // USABILITY TEST LOGGER (moderator-only, invisible to testers)
+    // Ctrl+Shift+S start · Ctrl+Shift+E end early · Ctrl+Shift+L show/copy results
+    // =========================================================
+    const TARGET_JOB = 'JOB-204';
+    const testSession = {
+      participant: '',
+      active: false,
+      startT: null,
+      events: []
+    };
+
+    function logEvent(name, detail) {
+      if (!testSession.active) return;
+      testSession.events.push({
+        name,
+        t: performance.now() - testSession.startT,
+        detail: detail === undefined ? null : detail
+      });
+    }
+
+    function resetSession(pid) {
+      testSession.participant = pid;
+      testSession.active = true;
+      testSession.startT = performance.now();
+      testSession.events = [];
+    }
 
     // Sample hospital maintenance jobs (7 objects — Urgent & Routine matching filter chips)
     const jobs = [
@@ -2968,6 +2996,7 @@
     // NAVIGATION & OVERLAY CONTROLLERS
     // =========================================================
     function showScreen(id) {
+      logEvent('screen', id);
       document.querySelectorAll('.screen').forEach(screen => {
         screen.classList.remove('active');
       });
@@ -2980,6 +3009,8 @@
     function showOverlay(id) {
       const target = document.getElementById(id);
       if (target) {
+        // Only log real open transitions (avoids duplicate entries on re-open)
+        if (!target.classList.contains('visible')) logEvent('overlay-open', id);
         target.classList.add('visible');
       }
     }
@@ -2987,19 +3018,22 @@
     function hideOverlay(id) {
       const target = document.getElementById(id);
       if (target) {
+        // Only log if it was actually open (commitAndDismissUndoToast runs on every job open)
+        if (target.classList.contains('visible')) logEvent('overlay-close', id);
         target.classList.remove('visible');
       }
     }
 
     function hideAllOverlays() {
       stopUndoCountdown();
-      document.querySelectorAll('.overlay').forEach(ov => ov.classList.remove('visible'));
+      document.querySelectorAll('.overlay').forEach(ov => hideOverlay(ov.id));
     }
 
     // =========================================================
     // SCREEN 1 LOGIC: LOGIN, SWITCH USER, 3s AUTO-MASK, DEBOUNCE
     // =========================================================
     function handleLoginSwitchUser() {
+      logEvent('switch-user');
       state.previousSessionUser = null;
       const bar = document.getElementById('login-session-bar');
       const text = document.getElementById('login-session-text');
@@ -3035,10 +3069,12 @@
       const toggleBtn = document.getElementById('btn-toggle-pw');
 
       if (pwInput.type === 'text') {
+        logEvent('pw-toggle', false);
         maskPasswordImmediately();
         return;
       }
 
+      logEvent('pw-toggle', true);
       pwInput.type = 'text';
       toggleBtn.classList.add('revealed');
       let remaining = 3;
@@ -3075,7 +3111,11 @@
 
     function handleLoginSubmit(event) {
       event.preventDefault();
-      if (isLoggingIn) return;
+      if (isLoggingIn) {
+        logEvent('login-double-tap');
+        return;
+      }
+      logEvent('login-submit');
 
       const usernameVal = document.getElementById('input-username').value.trim();
       const passwordVal = document.getElementById('input-password').value.trim();
@@ -3152,6 +3192,7 @@
     }
 
     function setJobFilter(filterName) {
+      logEvent('filter', filterName);
       state.activeFilter = filterName;
       state.jobListScrollTop = 0;
       document.querySelectorAll('.filter-chip').forEach(chip => {
@@ -3228,6 +3269,7 @@
     }
 
     function selectJob(jobId) {
+      logEvent('job-open', jobId);
       // Commit & close non-blocking undo toast if user moves straight onto another job
       commitAndDismissUndoToast();
       const container = document.getElementById('joblist-container');
@@ -3253,6 +3295,8 @@
     // SCREEN 3 LOGIC: LOCATION HEADER, MINI MAP, SAFETY GATE
     // =========================================================
     function switchDetailsTab(tabName) {
+      // Only log real tab changes (renderJobDetails resets to 'fault' on every job open)
+      if (tabName !== state.activeDetailsTab) logEvent('tab', tabName);
       state.activeDetailsTab = tabName;
       const isFault = tabName === 'fault';
 
@@ -3456,6 +3500,7 @@
     }
 
     function toggleSafetyAcknowledgement(isChecked) {
+      logEvent('safety-tick', { checked: isChecked, jobId: state.selectedJobId });
       state.safetyAcknowledged = isChecked;
       const job = jobs.find(j => j.id === state.selectedJobId);
       if (job) {
@@ -3711,6 +3756,7 @@
 
     function startSelectedJob() {
       if (!state.safetyAcknowledged) return;
+      logEvent('timer-start', state.selectedJobId);
       const job = jobs.find(j => j.id === state.selectedJobId);
       if (job && job.status === 'Open') {
         job.status = 'In Progress';
@@ -3742,6 +3788,7 @@
         state.timerState = 'running';
       } else if (state.timerState === 'stopped') {
         // Resume seamlessly from previously frozen finalElapsedMs
+        logEvent('resume', 'from-stopped');
         const prevActive = state.finalElapsedMs || 0;
         state.startTimestamp = Date.now() - prevActive - state.totalPausedMs;
         state.pauseStartedAt = null;
@@ -3782,6 +3829,7 @@
     }
 
     function selectPauseReasonChip(reason) {
+      logEvent('pause-reason-pick', reason);
       state.pendingPauseReason = reason;
       updatePauseModalSelectionUI();
     }
@@ -3803,6 +3851,7 @@
 
     function confirmPauseSelection() {
       if (!state.pendingPauseReason) return;
+      logEvent('pause-confirm', state.pendingPauseReason);
 
       if (state.timerState !== 'paused') {
         state.pauseStartedAt = Date.now();
@@ -3817,6 +3866,7 @@
     }
 
     function resumeFromPaused() {
+      logEvent('resume');
       if (state.timerState === 'paused' && state.pauseStartedAt) {
         state.totalPausedMs += Math.max(0, Date.now() - state.pauseStartedAt);
       }
@@ -3832,6 +3882,7 @@
     // STOP TIMER BUG FIX & SCREEN 8: COMPLETE JOB
     // =========================================================
     function stopTimerAndProceedToComplete() {
+      logEvent('stop', state.timerState);
       if (state.timerState !== 'stopped') {
         const wasNeverStarted = state.timerState === 'idle' || !state.startTimestamp;
         state.timerNeverStarted = wasNeverStarted;
@@ -3966,6 +4017,7 @@
     }
 
     function selectZeroOverrideReason(reason) {
+      logEvent('override', reason);
       state.zeroDurationOverrideReason = reason;
       syncJobTimerStateToRecord();
       document.querySelectorAll('.override-chip').forEach(chip => {
@@ -3985,6 +4037,7 @@
       const notesEl = document.getElementById('s8-notes-input');
       notesEl.blur();
       state.notes = notesEl.value.trim();
+      logEvent('notes-done', state.notes.length);
       notesEl.value = state.notes;
       document.getElementById('s8-notes-char-count').textContent = `${state.notes.length} characters entered`;
       syncJobTimerStateToRecord();
@@ -4010,7 +4063,8 @@
       }
     }
 
-    function captureRepairPhoto() {
+    // Shared capture logic (kept separate so Retake doesn't also log a 'photo-capture')
+    function doCapturePhoto() {
       const job = jobs.find(j => j.id === state.selectedJobId) || jobs[0];
       state.photoAttached = true;
       state.photoTakeCount = (state.photoTakeCount || 0) + 1;
@@ -4019,11 +4073,18 @@
       renderPhotoAttachmentUI(job);
     }
 
+    function captureRepairPhoto() {
+      doCapturePhoto();
+      logEvent('photo-capture', state.photoTakeCount);
+    }
+
     function retakeRepairPhoto() {
-      captureRepairPhoto();
+      doCapturePhoto();
+      logEvent('photo-retake', state.photoTakeCount);
     }
 
     function removeRepairPhoto() {
+      logEvent('photo-remove', state.photoTakeCount);
       const job = jobs.find(j => j.id === state.selectedJobId) || jobs[0];
       state.photoAttached = false;
       state.photoCapturedAt = null;
@@ -4036,6 +4097,7 @@
     // =========================================================
     function openSubmitSummaryOverlay() {
       if (state.elapsedSeconds === 0 && !state.zeroDurationOverrideReason) return;
+      logEvent('summary-open');
 
       const job = jobs.find(j => j.id === state.selectedJobId) || jobs[0];
       const bedText = job.bed && job.bed !== 'N/A' ? ` - ${job.bed}` : '';
@@ -4108,6 +4170,7 @@
 
     function confirmFinalSubmission() {
       const job = jobs.find(j => j.id === state.selectedJobId);
+      logEvent('submit', state.selectedJobId);
       if (job) {
         state.lastSubmittedJobId = job.id;
         state.previousJobStatusBeforeSubmit = job.status === 'Completed' ? 'In Progress' : job.status;
@@ -4129,6 +4192,9 @@
       showOverlay('overlay-undo-toast');
 
       undoCountdownInterval = setInterval(updateUndoCountdownUI, 80);
+
+      // End of task — save now (re-saved if they Undo)
+      saveSession();
     }
 
     function commitAndDismissUndoToast() {
@@ -4137,6 +4203,7 @@
     }
 
     function undoJobSubmission() {
+      logEvent('undo');
       stopUndoCountdown();
       const targetId = state.lastSubmittedJobId || state.selectedJobId;
       const job = jobs.find(j => j.id === targetId);
@@ -4156,6 +4223,9 @@
       document.getElementById('joblist-login-toast-text').textContent =
         `Submission undone — ${targetId} restored to "${job ? job.status : 'In Progress'}" with notes, photo & timer preserved.`;
       document.getElementById('btn-reopen-undone').style.display = 'inline-flex';
+
+      // Update the saved record so undoUsed = true
+      saveSession();
     }
 
     function reopenUndoneCompletion() {
@@ -4166,6 +4236,184 @@
       renderCompleteJobScreen();
       showScreen('s8-complete');
     }
+
+    // =========================================================
+    // TEST LOGGER: SUMMARY, SAVING, HOTKEYS, DEAD TAPS
+    // =========================================================
+    const round1 = (ms) => Math.round(ms / 100) / 10; // ms -> seconds, 1 dp
+
+    function buildSummary() {
+      const ev = testSession.events;
+      const has = (name, pred) => ev.some(e => e.name === name && (!pred || pred(e.detail)));
+      const count = (name) => ev.filter(e => e.name === name).length;
+
+      // Completion = last submit (handles Undo -> re-submit)
+      const submits = ev.filter(e => e.name === 'submit');
+      const lastSubmit = submits.length ? submits[submits.length - 1] : null;
+
+      // Safety delay: first safety-tick(true) on TARGET_JOB minus the last job-open for TARGET_JOB
+      // before it, i.e. time from Job Details appearing to ticking (map / Asset Info time included)
+      let safetyDelaySec = null;
+      const tickIdx = ev.findIndex(e =>
+        e.name === 'safety-tick' && e.detail && e.detail.checked === true && e.detail.jobId === TARGET_JOB);
+      if (tickIdx !== -1) {
+        for (let i = tickIdx - 1; i >= 0; i--) {
+          if (ev[i].name === 'job-open' && ev[i].detail === TARGET_JOB) {
+            safetyDelaySec = round1(ev[tickIdx].t - ev[i].t);
+            break;
+          }
+        }
+      }
+
+      const jobOpens = ev.filter(e => e.name === 'job-open');
+      const pauseConfirms = ev.filter(e => e.name === 'pause-confirm').map(e => e.detail);
+
+      // Back navigations: screen events to s2-joblist after the first one,
+      // ignoring the automatic return to the list that happens on submit
+      let s2Seen = 0;
+      let backNavigations = 0;
+      let afterSubmit = false;
+      ev.forEach(e => {
+        if (e.name === 'submit') afterSubmit = true;
+        if (e.name !== 'screen') return;
+        if (e.detail === 's2-joblist') {
+          s2Seen += 1;
+          if (s2Seen > 1 && !afterSubmit) backNavigations += 1;
+        }
+        afterSubmit = false;
+      });
+
+      // Seconds per screen: gap between consecutive screen events, summed per screen.
+      // Last screen runs until the last submit (or now, if no submit yet).
+      const screens = ev.filter(e => e.name === 'screen');
+      const endT = lastSubmit ? lastSubmit.t : performance.now() - testSession.startT;
+      const perScreenMs = {};
+      screens.forEach((s, i) => {
+        const next = screens[i + 1];
+        const until = next ? next.t : Math.max(endT, s.t);
+        perScreenMs[s.detail] = (perScreenMs[s.detail] || 0) + (until - s.t);
+      });
+      const secondsPerScreen = {};
+      Object.keys(perScreenMs).forEach(k => { secondsPerScreen[k] = round1(perScreenMs[k]); });
+
+      return {
+        participant: testSession.participant,
+        completionSec: lastSubmit ? round1(lastSubmit.t) : null,
+        safetyDelaySec,
+        firstJobOpened: jobOpens.length ? jobOpens[0].detail : null,
+        wrongJobOpened: jobOpens.some(e => e.detail !== TARGET_JOB),
+        switchUserTapped: has('switch-user'),
+        mapOpened: has('screen', d => d === 's4-map'),
+        assetTabOpened: has('tab', d => d === 'info'),
+        urgentFilterUsed: has('filter', d => d === 'Urgent'),
+        pauseReason: pauseConfirms.length ? pauseConfirms.join(' > ') : null,
+        stoppedWhilePaused: has('stop', d => d === 'paused'),
+        summaryCancels: count('summary-cancel'),
+        undoUsed: has('undo'),
+        deadTaps: count('dead-tap'),
+        backNavigations,
+        secondsPerScreen
+      };
+    }
+
+    function saveSession() {
+      if (!testSession.participant || !testSession.startT) return;
+      const summary = buildSummary();
+      try {
+        localStorage.setItem('hci_' + testSession.participant,
+          JSON.stringify({ summary, events: testSession.events }));
+        console.log('[HCI] saved hci_' + testSession.participant);
+      } catch (err) {
+        console.warn('[HCI] save failed', err);
+      }
+      return summary;
+    }
+
+    function showSavedResults() {
+      const all = {};
+      const summaries = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith('hci_')) continue;
+        try {
+          const rec = JSON.parse(localStorage.getItem(key));
+          all[key] = rec;
+          summaries.push(rec.summary);
+        } catch (err) {
+          console.warn('[HCI] could not parse', key);
+        }
+      }
+      console.table(summaries);
+      const json = JSON.stringify(all, null, 2);
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(json)
+          .then(() => console.log(`[HCI] ${summaries.length} result(s) copied to clipboard`))
+          .catch(() => console.log('[HCI] clipboard blocked — copy this JSON manually:\n' + json));
+      } else {
+        console.log('[HCI] clipboard unavailable — copy this JSON manually:\n' + json);
+      }
+    }
+
+    // Step 2: moderator hotkeys
+    document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey && e.shiftKey)) return;
+      const key = e.key.toLowerCase();
+
+      if (key === 's') {
+        e.preventDefault();
+        const pid = prompt('Participant ID (e.g. P3)');
+        if (!pid || !pid.trim()) return;
+        resetSession(pid.trim());
+        // Record which screen they start on so time on it is counted
+        const current = document.querySelector('.screen.active');
+        logEvent('screen', current ? current.id : null);
+        console.log('[HCI] session started: ' + testSession.participant);
+      } else if (key === 'e') {
+        e.preventDefault();
+        if (!testSession.active) {
+          console.log('[HCI] no active session');
+          return;
+        }
+        logEvent('end-early');
+        saveSession();
+        testSession.active = false;
+        console.log('[HCI] session ended early');
+      } else if (key === 'l') {
+        e.preventDefault();
+        showSavedResults();
+      }
+    });
+
+    // Step 5: missed taps + taps on disabled buttons
+    function tapPosition(e) {
+      const app = document.getElementById('app').getBoundingClientRect();
+      return {
+        x: e.clientX,
+        y: e.clientY,
+        ax: Math.round(e.clientX - app.left), // relative to the 1280x800 tablet frame
+        ay: Math.round(e.clientY - app.top)
+      };
+    }
+
+    // Dead taps use 'click': browsers don't fire click after a scroll/drag gesture,
+    // so scrolling the job list or fault description isn't counted as a mistap.
+    document.addEventListener('click', (e) => {
+      if (!testSession.active) return;
+      if (e.target.closest('button, label, input, textarea, .job-card')) return;
+      logEvent('dead-tap', tapPosition(e));
+    }, true);
+
+    // Disabled buttons never fire 'click', so pointerdown is the only way to see these taps.
+    document.addEventListener('pointerdown', (e) => {
+      if (!testSession.active) return;
+      const disabledBtn = e.target.closest('button:disabled');
+      if (!disabledBtn) return;
+      if (disabledBtn.id === 'btn-login-submit' && isLoggingIn) {
+        logEvent('login-double-tap', 'disabled-button');
+      } else {
+        logEvent('disabled-tap', { id: disabledBtn.id || null, ...tapPosition(e) });
+      }
+    }, true);
 
     // Start 250ms timestamp polling loop (computes purely from Date.now())
     setInterval(updateTimerTickUI, 250);
