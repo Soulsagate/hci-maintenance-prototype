@@ -863,11 +863,11 @@
     }
 
     .fault-box-desc {
-      font-size: 19px;
+      font-size: 17px;
       font-weight: 700;
       color: #0f172a;
-      line-height: 1.4;
-      max-height: 92px;
+      line-height: 26px;
+      max-height: 130px;
       overflow-y: auto;
       padding-right: 8px;
       margin-top: 4px;
@@ -913,15 +913,21 @@
     }
 
     .map-preview-svg-wrap {
+      position: relative;
       flex: 1;
       background: #ffffff;
       border: 1.5px solid #cbd5e1;
       border-radius: 8px;
       overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       min-height: 112px;
+    }
+
+    .map-preview-svg-wrap svg {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      width: calc(100% - 12px);
+      height: calc(100% - 12px);
     }
 
     .map-preview-cta {
@@ -932,6 +938,10 @@
       text-align: center;
       padding: 8px 12px;
       border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
     }
 
     .safety-warning-banner {
@@ -1848,7 +1858,7 @@
 
     .btn-undo-big {
       min-width: 156px;
-      min-height: 60px;
+      min-height: 68px;
       background: #f59e0b;
       color: #0f172a;
       border: 2px solid #fbbf24;
@@ -1908,31 +1918,32 @@
     }
 
     .map-legend-bar {
-      min-height: 62px;
+      min-height: 58px;
       background: #f8fafc;
       border: 2px solid #cbd5e1;
       border-radius: 12px;
-      padding: 10px 22px;
+      padding: 10px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: 14px;
     }
 
     .map-legend-items {
       display: flex;
       align-items: center;
-      gap: 24px;
-      flex-wrap: wrap;
-      font-size: 15px;
+      gap: 16px;
+      flex-wrap: nowrap;
+      font-size: 14px;
       font-weight: 700;
       color: #1e293b;
+      white-space: nowrap;
     }
 
     .legend-item {
       display: inline-flex;
       align-items: center;
-      gap: 9px;
+      gap: 7px;
     }
 
     .legend-dot-you {
@@ -2197,7 +2208,13 @@
               </div>
               <div class="map-preview-svg-wrap" id="s3-mini-map-container"></div>
               <div class="map-preview-cta">
-                &#128269; Tap to Expand Full-Screen Map
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <polyline points="9 21 3 21 3 15"></polyline>
+                  <line x1="21" y1="3" x2="14" y2="10"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+                <span>Tap to Expand Full-Screen Map</span>
               </div>
             </button>
           </div>
@@ -2366,7 +2383,7 @@
 
           <div class="timer-telemetry-strip">
             <div class="telemetry-cell">
-              <div class="telemetry-label">Shift Start Time</div>
+              <div class="telemetry-label">Timer Started At</div>
               <div class="telemetry-val" id="s5-started-at">--:--:--</div>
             </div>
             <div class="telemetry-cell">
@@ -2495,6 +2512,7 @@
             <textarea
               id="s8-notes-input"
               class="notes-textarea"
+              spellcheck="false"
               placeholder="Enter repair actions taken, parts replaced, and post-work safety test readings (e.g., Replaced O2 valve O-ring seal; pressure-tested OK at 4.0 bar)..."
               oninput="handleNotesInput(this.value)"
             ></textarea>
@@ -3250,27 +3268,40 @@
 
     function buildMiniFloorMapSVG(job) {
       const targetLabel = job.bed && job.bed !== 'N/A' ? `${job.ward} (${job.bed})` : job.ward;
+      const badgeW = Math.max(92, Math.min(132, targetLabel.length * 5.6 + 16));
+      const badgeX = Math.max(16, Math.min(job.pinX - badgeW / 2, 324 - badgeW));
+      const badgeY = job.pinY > 60 ? job.pinY - 24 : job.pinY + 11;
+      const activeR = (x1, x2, y1, y2) =>
+        (job.pinX >= x1 && job.pinX <= x2 && job.pinY >= y1 && job.pinY <= y2)
+          ? 'fill="#fef2f2" stroke="#dc2626" stroke-width="2"'
+          : 'fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"';
+      const isCorridorTarget = job.pinY >= 50 && job.pinY <= 72;
+      const miniCorridorHighlight = isCorridorTarget
+        ? `<rect x="${Math.max(70, Math.min(job.pinX - 30, 264))}" y="53" width="60" height="16" rx="3" fill="rgba(220, 38, 38, 0.16)" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="4 2" />`
+        : '';
+
       return `
-        <svg viewBox="0 0 340 120" width="100%" height="114" aria-label="Collapsed hospital ward schematic">
+        <svg viewBox="0 0 340 120" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-label="Collapsed hospital ward schematic">
           <rect x="8" y="8" width="324" height="104" rx="6" fill="#f8fafc" stroke="#64748b" stroke-width="2" />
           <rect x="12" y="52" width="316" height="18" fill="#e2e8f0" />
-          <text x="170" y="64" font-size="9" font-weight="700" fill="#475569" text-anchor="middle">${job.floor.toUpperCase()} MAIN CORRIDOR</text>
-          <rect x="18" y="14" width="90" height="34" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
-          <rect x="118" y="14" width="90" height="34" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
-          <rect x="218" y="14" width="104" height="34" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
-          <rect x="18" y="74" width="138" height="32" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
-          <rect x="168" y="74" width="154" height="32" rx="3" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5" />
+          <rect x="18" y="14" width="90" height="34" rx="3" ${activeR(18, 108, 14, 48)} />
+          <rect x="118" y="14" width="90" height="34" rx="3" ${activeR(118, 208, 14, 48)} />
+          <rect x="218" y="14" width="104" height="34" rx="3" ${activeR(218, 322, 14, 48)} />
+          <rect x="18" y="74" width="138" height="32" rx="3" ${activeR(18, 156, 74, 106)} />
+          <rect x="168" y="74" width="154" height="32" rx="3" ${activeR(168, 322, 74, 106)} />
+          ${miniCorridorHighlight}
 
-          <circle cx="42" cy="61" r="6" fill="#0284c7" stroke="#ffffff" stroke-width="2" />
-          <text x="53" y="64" font-size="9" font-weight="800" fill="#0c4a6e">You</text>
+          <line x1="68" y1="61" x2="${job.pinX}" y2="61" stroke="#0284c7" stroke-width="2.2" stroke-dasharray="4 3" />
+          <line x1="${job.pinX}" y1="61" x2="${job.pinX}" y2="${job.pinY}" stroke="#0284c7" stroke-width="2.2" stroke-dasharray="4 3" />
 
-          <line x1="48" y1="61" x2="${job.pinX}" y2="61" stroke="#0284c7" stroke-width="2" stroke-dasharray="4 3" />
-          <line x1="${job.pinX}" y1="61" x2="${job.pinX}" y2="${job.pinY}" stroke="#0284c7" stroke-width="2" stroke-dasharray="4 3" />
+          <circle cx="32" cy="61" r="5.5" fill="#0284c7" stroke="#ffffff" stroke-width="1.8" />
+          <rect x="41" y="54" width="24" height="14" rx="3" fill="#0c4a6e" />
+          <text x="53" y="64" font-size="8.5" font-weight="800" fill="#ffffff" text-anchor="middle">You</text>
 
           <circle cx="${job.pinX}" cy="${job.pinY}" r="9" fill="rgba(220, 38, 38, 0.22)" />
-          <circle cx="${job.pinX}" cy="${job.pinY}" r="5.5" fill="#dc2626" stroke="#ffffff" stroke-width="1.5" />
-          <rect x="${Math.min(job.pinX - 38, 218)}" y="${job.pinY > 60 ? job.pinY - 22 : job.pinY + 8}" width="108" height="15" rx="3" fill="#991b1b" />
-          <text x="${Math.min(job.pinX + 16, 272)}" y="${job.pinY > 60 ? job.pinY - 12 : job.pinY + 18}" font-size="8.5" font-weight="800" fill="#ffffff" text-anchor="middle">${targetLabel}</text>
+          <circle cx="${job.pinX}" cy="${job.pinY}" r="5" fill="#dc2626" stroke="#ffffff" stroke-width="1.5" />
+          <rect x="${badgeX}" y="${badgeY}" width="${badgeW}" height="15" rx="3" fill="#991b1b" stroke="#ffffff" stroke-width="1.2" />
+          <text x="${badgeX + badgeW / 2}" y="${badgeY + 10.5}" font-size="8.5" font-weight="800" fill="#ffffff" text-anchor="middle">${targetLabel}</text>
         </svg>
       `;
     }
@@ -3328,7 +3359,8 @@
 
           <!-- Central main hospital corridor -->
           <rect x="20" y="192" width="1120" height="86" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2" />
-          <text x="640" y="241" font-size="18" font-weight="800" letter-spacing="2" fill="#475569" text-anchor="middle">${job.building.toUpperCase()} &bull; ${job.floor.toUpperCase()} MAIN CORRIDOR</text>
+          <rect x="378" y="250" width="444" height="22" rx="4" fill="#e2e8f0" opacity="0.92" />
+          <text x="600" y="266" font-size="14" font-weight="800" letter-spacing="1.6" fill="#475569" text-anchor="middle">${job.building.toUpperCase()} &bull; ${job.floor.toUpperCase()} MAIN CORRIDOR</text>
 
           <!-- Lift Lobby & Stairwell origin zone -->
           <rect x="24" y="196" width="166" height="78" rx="6" fill="#dbeafe" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="6 4" />
