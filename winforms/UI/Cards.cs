@@ -38,114 +38,97 @@ namespace TrustMaint.UI
     }
 
     /// <summary>
-    /// Job list card — the whole card is ONE tap target (no nested icons), redundant priority
+    /// Paints one job card — the whole card is ONE tap target (no nested icons), redundant priority
     /// coding (colour + icon + text), urgent jobs get a red 10 px left border.
     /// </summary>
-    [System.ComponentModel.DesignerCategory("Code")]
-    public class JobCard : Painted, ITappable
+    public static class JobCardRenderer
     {
-        public readonly Job Job;
-        private bool _hover;
-        private bool _titleInline;
-        private int _topH;
+        private static string Title(Job job) { return job.ShortFault + "."; }
 
-        public JobCard(Job job, int width)
+        private static int MainRight(int width)
         {
-            Job = job;
-            Name = job.Id;
-            Cursor = Cursors.Hand;
-            Width = width;
-            Height = MeasureHeight();
+            return width - 2 - 24 - (12 + Draw.Measure("\u203A", Theme.F(32, 700)).Width) - 20;
         }
 
-        /// <summary>Re-measure for a new width (e.g. when the list gets a scrollbar).</summary>
-        public void FitWidth(int width)
-        {
-            Width = width;
-            Height = MeasureHeight();
-        }
+        private const int ContentX = 10 + 24;
 
-        private string Title { get { return Job.ShortFault + "."; } }
-        private int ContentX { get { return 10 + 24; } }
-        private int MainRight
-        {
-            get { return Width - 2 - 24 - (12 + Draw.Measure("›", Theme.F(32, 700)).Width) - 20; }
-        }
-
-        private int BadgesWidth()
+        private static int BadgesWidth(Job job)
         {
             Color f, fo, b; string icon;
-            StatusStyle.Priority(Job.IsUrgent, out f, out fo, out b, out icon);
-            return Draw.PillWidth(Job.Priority.ToUpperInvariant(), Theme.F(14, 800), 12, 1.5f, icon, Theme.Sym(14)) + 14 +
-                   Draw.PillWidth(Job.Id, Theme.F(16, 800), 10, 1f) + 14;
+            StatusStyle.Priority(job.IsUrgent, out f, out fo, out b, out icon);
+            return Draw.PillWidth(job.Priority.ToUpperInvariant(), Theme.F(14, 800), 12, 1.5f, icon, Theme.Sym(14)) + 14 +
+                   Draw.PillWidth(job.Id, Theme.F(16, 800), 10, 1f) + 14;
         }
 
-        private int MeasureHeight()
+        /// <summary>Title fits on the badge row (true) or wraps onto its own line (CSS flex-wrap).</summary>
+        private static bool TitleInline(Job job, int width, out int topH)
         {
             Font tf = Theme.F(19, 700);
-            int titleX = ContentX + BadgesWidth();
-            _titleInline = Draw.Measure(Title, tf).Width <= MainRight - titleX;
-            _topH = 32;
-            if (!_titleInline)
-                _topH = 32 + 14 + Draw.MeasureWrapped(Title, tf, MainRight - ContentX).Height;
-            int h = 2 + 18 + _topH + 10 + 31 + 18 + 2;
-            return Math.Max(112, h);
+            bool inline = Draw.Measure(Title(job), tf).Width <= MainRight(width) - (ContentX + BadgesWidth(job));
+            topH = inline ? 32 : 32 + 14 + Draw.MeasureWrapped(Title(job), tf, MainRight(width) - ContentX).Height;
+            return inline;
         }
 
-        protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
-        protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
-
-        protected override void OnPaint(PaintEventArgs e)
+        public static int MeasureHeight(Job job, int width)
         {
-            Graphics g = e.Graphics;
-            Draw.Smooth(g);
+            int topH;
+            TitleInline(job, width, out topH);
+            return Math.Max(112, 2 + 18 + topH + 10 + 31 + 18 + 2);
+        }
 
-            Color left = Job.IsUrgent ? Theme.Red600 : Theme.Blue600;
-            Color fill = Job.IsUrgent ? Theme.Hex("#fffafa") : Color.White;
-            Color border = _hover ? Theme.Slate500 : Theme.Slate300;
+        public static void Paint(Graphics g, Rectangle bounds, Job job, bool hover, bool pressed)
+        {
+            int topH;
+            bool inline = TitleInline(job, bounds.Width, out topH);
+            int ox = bounds.X, oy = bounds.Y, w = bounds.Width, h = bounds.Height;
 
-            // Outer shape: left accent colour, then the normal border, then the fill
-            var r = new RectangleF(0, 0, Width, Height);
+            Color left = job.IsUrgent ? Theme.Red600 : Theme.Blue600;
+            Color fill = pressed ? Theme.Slate100 : (job.IsUrgent ? Theme.Hex("#fffafa") : Color.White);
+            Color border = hover ? Theme.Slate500 : Theme.Slate300;
+
+            // Outer shape in the border colour, red/blue only in the left strip, then the fill
+            var r = new RectangleF(ox, oy, w, h);
             Draw.FillRound(g, r, 12, border);
+            GraphicsState st = g.Save();
             using (var clip = Draw.RoundRect(r, 12))
             {
-                g.SetClip(clip);
-                g.SetClip(new RectangleF(0, 0, 14, Height), CombineMode.Intersect);
-                using (var b = new SolidBrush(left)) g.FillRectangle(b, 0, 0, 14, Height);
-                g.ResetClip();
+                g.SetClip(clip, CombineMode.Intersect);
+                g.SetClip(new RectangleF(ox, oy, 14, h), CombineMode.Intersect);
+                using (var b = new SolidBrush(left)) g.FillRectangle(b, ox, oy, 14, h);
             }
-            using (var inner = Draw.RoundRect(new RectangleF(10, 2, Width - 12, Height - 4), 10))
+            g.Restore(st);
+            using (var inner = Draw.RoundRect(new RectangleF(ox + 10, oy + 2, w - 12, h - 4), 10))
             using (var b = new SolidBrush(fill))
                 g.FillPath(b, inner);
 
-            int top = 20;
+            int top = oy + 20;
             int cy = top + 16;
-            int x = StatusStyle.DrawBadgeRow(g, Job, ContentX, cy, false);
+            int x = StatusStyle.DrawBadgeRow(g, job, ox + ContentX, cy, false);
 
             Font tf = Theme.F(19, 700);
-            if (_titleInline)
-                Draw.TextAt(g, Title, tf, Theme.Slate900, x, cy);
+            if (inline)
+                Draw.TextAt(g, Title(job), tf, Theme.Slate900, x, cy);
             else
-                Draw.WrappedText(g, Title, tf, Theme.Slate900,
-                                 new Rectangle(ContentX, top + 32 + 14, MainRight - ContentX, _topH - 46));
+                Draw.WrappedText(g, Title(job), tf, Theme.Slate900,
+                                 new Rectangle(ox + ContentX, top + 32 + 14, MainRight(w) - ContentX, topH - 46));
 
             // Bottom row: location, reported time, status pill
-            int by = top + _topH + 10 + 15;
+            int by = top + topH + 10 + 15;
             Font bold = Theme.F(16, 700), semi = Theme.F(16, 600);
-            string loc = Job.Building + " • " + Job.Floor + " • " + Job.Ward + (Job.HasBed ? " — " + Job.Bed : "");
-            int bx = ContentX;
+            string loc = job.Building + " \u2022 " + job.Floor + " \u2022 " + job.Ward + (job.HasBed ? " \u2014 " + job.Bed : "");
+            int bx = ox + ContentX;
             bx += Draw.TextAt(g, "Location:", bold, Theme.Slate700, bx, by);
             bx += Draw.TextAt(g, " " + loc, semi, Theme.Slate700, bx, by) + 24;
             bx += Draw.TextAt(g, "Reported:", bold, Theme.Slate700, bx, by);
-            bx += Draw.TextAt(g, " " + Job.ReportedTime, semi, Theme.Slate700, bx, by) + 24;
+            bx += Draw.TextAt(g, " " + job.ReportedTime, semi, Theme.Slate700, bx, by) + 24;
             Color sf, sfo, sb;
-            StatusStyle.Colors(Job.Status, out sf, out sfo, out sb);
-            Draw.Pill(g, "Status: " + Job.Status, Theme.F(15, 700), sf, sfo, sb, 1.5f, bx, by, 12, 4, 6);
+            StatusStyle.Colors(job.Status, out sf, out sfo, out sb);
+            Draw.Pill(g, "Status: " + job.Status, Theme.F(15, 700), sf, sfo, sb, 1.5f, bx, by, 12, 4, 6);
 
             // Chevron
             Font chev = Theme.F(32, 700);
-            Size cs = Draw.Measure("›", chev);
-            Draw.TextAt(g, "›", chev, Theme.Slate600, Width - 2 - 24 - cs.Width, Height / 2 - 3);
+            Size cs = Draw.Measure("\u203A", chev);
+            Draw.TextAt(g, "\u203A", chev, Theme.Slate600, ox + w - 2 - 24 - cs.Width, oy + h / 2 - 3);
         }
     }
 

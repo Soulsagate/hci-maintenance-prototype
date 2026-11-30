@@ -49,6 +49,15 @@ namespace TrustMaint.Logging
             TestSession.Log("dead-tap", pos);
         }
 
+        /// <summary>Dead tap reported by a custom view (e.g. the gap between job cards).</summary>
+        public static void LogDeadTap(Control c, Point clientPoint)
+        {
+            if (!TestSession.Active) return;
+            Dictionary<string, object> pos = Position(c.PointToScreen(clientPoint));
+            pos["target"] = c.Name;
+            TestSession.Log("dead-tap", pos);
+        }
+
         /// <summary>{x, y} on screen plus {ax, ay} relative to the 1280x800 frame.</summary>
         public static Dictionary<string, object> Position(Point screen)
         {

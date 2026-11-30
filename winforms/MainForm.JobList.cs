@@ -44,27 +44,9 @@ namespace TrustMaint
                 .OrderBy(j => priorityWeight[j.Priority])
                 .ToList();
 
-            FlowLayoutPanel list = s2.List;
-            list.SuspendLayout();
-            while (list.Controls.Count > 0) list.Controls[0].Dispose();
-
-            // Card width: full width minus 28 px padding each side (and the scrollbar if the list overflows)
-            int width = list.ClientSize.Width - 56;
-            var cards = sorted.Select(j => new JobCard(j, width)).ToList();
-            int total = 18 + cards.Sum(c => c.Height + 18) + 10;
-            if (total > list.Height)
-                foreach (JobCard c in cards) c.FitWidth(width - SystemInformation.VerticalScrollBarWidth);
-
-            for (int i = 0; i < cards.Count; i++)
-            {
-                JobCard card = cards[i];
-                card.Margin = new Padding(0, 0, 0, i == cards.Count - 1 ? 28 : 18);
-                string id = card.Job.Id;
-                card.Click += delegate { SelectJob(id); };
-                list.Controls.Add(card);
-            }
-            list.ResumeLayout(true);
-            list.AutoScrollPosition = new Point(0, state.JobListScrollTop);
+            // One smooth drag-to-scroll view paints all cards (tap a card = SelectJob)
+            s2.List.SetJobs(sorted);
+            s2.List.ScrollY = state.JobListScrollTop;
         }
 
         private void LoadJobIntoState(Job job)
@@ -89,7 +71,7 @@ namespace TrustMaint
             LogEvent("job-open", jobId);
             // Commit & close non-blocking undo toast if user moves straight onto another job
             CommitAndDismissUndoToast();
-            state.JobListScrollTop = -s2.List.AutoScrollPosition.Y;
+            state.JobListScrollTop = s2.List.ScrollY;
             state.ActiveDetailsTab = "fault";
 
             // Strict: reset safety acknowledgement on every entry

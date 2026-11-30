@@ -52,8 +52,7 @@ namespace TrustMaint.Screens
 
         public readonly Box FaultBox;
         public readonly JobBadges Badges;
-        public readonly Panel DescScroll;
-        public readonly Label DescLabel;
+        public readonly TextScrollView Desc;
         public readonly FaultSubmeta Submeta;
         public readonly MapPreviewCard MapPreview;
         public readonly SafetyBanner SafetyBanner;
@@ -96,11 +95,9 @@ namespace TrustMaint.Screens
             FaultBox = new Box { Fill = Theme.Slate50, Border = Theme.Slate300, BorderWidth = 2, Radius = 12, Name = "fault-box" };
             Badges = new JobBadges();
             _descHeading = Ui.Label("REPORTED FAULT DESCRIPTION (SCROLLABLE)", 13, 800, Theme.Slate600);
-            DescScroll = new Panel { AutoScroll = true, BackColor = Theme.Slate50, Name = "s3-fault-desc" };
-            DescLabel = Ui.Label("", 17, 700, Theme.Slate900, false);
-            DescScroll.Controls.Add(DescLabel);
+            Desc = new TextScrollView { Name = "s3-fault-desc", Font = Theme.F(17, 700), ForeColor = Theme.Slate900 };
             Submeta = new FaultSubmeta();
-            FaultBox.Controls.AddRange(new Control[] { Badges, _descHeading, DescScroll, Submeta });
+            FaultBox.Controls.AddRange(new Control[] { Badges, _descHeading, Desc, Submeta });
 
             MapPreview = new MapPreviewCard();
             SafetyBanner = new SafetyBanner { Name = "safety-warning-banner" };
@@ -148,11 +145,9 @@ namespace TrustMaint.Screens
             int submetaH = 8 + 24;
             Submeta.SetBounds(ix, gridH - 2 - 16 - submetaH, iw, submetaH);
 
-            DescLabel.Location = new Point(0, 0);
-            Ui.FitWrapped(DescLabel, iw - 8 - SystemInformation.VerticalScrollBarWidth);
             int available = Submeta.Top - 8 - descTop;
-            DescScroll.SetBounds(ix, descTop, iw, Math.Min(130, Math.Max(40, available)));
-            DescScroll.AutoScrollPosition = new Point(0, 0);
+            Desc.SetBounds(ix, descTop, iw, Math.Min(130, Math.Max(40, available)));
+            Desc.ScrollY = 0;
         }
     }
 }

@@ -41,6 +41,8 @@ Function names match the HTML (`selectJob` → `SelectJob`, `confirmFinalSubmiss
 ## Differences from the HTML version
 - **Locked buttons** (Start Timer, Confirm Pause, Submit, LOG IN while signing in) look disabled but still receive taps. A tap is logged as `disabled-tap`, and on Start Timer the safety row flashes "Tick the safety check first".
 - **Maps** are drawn with `Graphics` straight from the SVG coordinates instead of from a PNG, so the room labels, pin, route and highlight all change per job.
-- **Dead taps** are logged by a `MouseClick` handler on every non-control. Windows doesn't send a click after a finger scroll, so scrolling isn't counted as a mistap.
+- **Touch scrolling:** the job list and fault description use a custom drag-to-scroll view (`UI/TouchScroll.cs`). Content follows the finger, keeps gliding after a flick, and the mouse wheel and touchpad scroll smoothly. Drags are never counted as taps or dead taps.
+- **Size:** the app runs DPI-unaware with GDI scaling, so 1 design px = 1 browser CSS px. On a 150% display, such as a 1920×1200 laptop, the 1280×800 frame is drawn 1.5× and fills the screen, just like the browser.
+- **Dead taps** are logged for taps on anything that isn't a control, including the gaps between job cards.
 - The **results panel** only opens with Ctrl+Shift+L, so a tester never sees their own results. To open it automatically when the Undo window ends, set `AutoOpenResultsAfterUndoWindow` in `MainForm.cs`.
 - Screens are built in code, not in the Designer, so the files open as code (`DesignerCategory("Code")`).

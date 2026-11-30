@@ -210,12 +210,15 @@ namespace TrustMaint
             s2.ChipAll.Click += delegate { SetJobFilter("All"); };
             s2.ChipUrgent.Click += delegate { SetJobFilter("Urgent"); };
             s2.ChipRoutine.Click += delegate { SetJobFilter("Routine"); };
+            s2.List.JobTapped += SelectJob;
+            s2.List.EmptyTapped += p => TapTracker.LogDeadTap(s2.List, p);
 
             // Screen 3
             s3.Header.RightButton.Click += delegate { ReturnToJobList(); };
             s3.Tabs.TabClicked += SwitchDetailsTab;
             s3.ReturnButton.Click += delegate { SwitchDetailsTab("fault"); };
             s3.MapPreview.Click += delegate { ShowScreen("s4-map"); };
+            s3.Desc.EmptyTapped += p => TapTracker.LogDeadTap(s3.Desc, p);
             s3.SafetyRow.CheckedChanged += delegate { ToggleSafetyAcknowledgement(s3.SafetyRow.Checked); };
             s3.StartButton.Click += delegate { StartSelectedJob(); };
 

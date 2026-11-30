@@ -12,7 +12,7 @@ namespace TrustMaint.Screens
         public readonly ToastBanner Toast;
         public readonly Panel Toolbar;
         public readonly TmButton ChipAll, ChipUrgent, ChipRoutine;
-        public readonly FlowLayoutPanel List;
+        public readonly JobListView List;
 
         public JobListScreen()
         {
@@ -51,15 +51,7 @@ namespace TrustMaint.Screens
                 Toolbar.Controls.Add(chip);
             }
 
-            List = new FlowLayoutPanel
-            {
-                Name = "joblist-container",
-                FlowDirection = FlowDirection.TopDown,
-                WrapContents = false,
-                AutoScroll = true,
-                BackColor = Theme.Slate100,
-                Padding = new Padding(28, 18, 0, 0)
-            };
+            List = new JobListView { Name = "joblist-container" };
 
             Controls.AddRange(new Control[] { Header, Toast, Toolbar, List });
             Relayout();

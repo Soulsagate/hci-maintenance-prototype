@@ -70,7 +70,7 @@ namespace TrustMaint
 
             s3.Badges.Job = job;
             s3.Badges.Invalidate();
-            s3.DescLabel.Text = job.FaultDescription;
+            s3.Desc.SetText(job.FaultDescription);
             s3.Submeta.Job = job;
             s3.Submeta.Invalidate();
 

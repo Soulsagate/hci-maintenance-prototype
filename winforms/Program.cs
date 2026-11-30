@@ -9,8 +9,9 @@ namespace TrustMaint
         private static void Main()
         {
 #if !MONOCHECK
-            // Fixed 1280x800 design in real pixels (no automatic scaling)
-            Application.SetHighDpiMode(HighDpiMode.SystemAware);
+            // Same units as the browser: 1 design px = 1 CSS px. On a 150% display the 1280x800 frame
+            // is drawn 1.5x larger (fills a 1920x1200 laptop), and GDI text is re-rendered sharp.
+            Application.SetHighDpiMode(HighDpiMode.DpiUnawareGdiScaled);
 #endif
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
